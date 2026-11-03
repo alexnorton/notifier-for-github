@@ -1,9 +1,9 @@
 # Rebuild a signing submission
 
-Extract the source ZIP and run from its root using Node.js **26.13.0**, npm **11.20.0**, and Python **3.9+** on macOS or Linux. Install Node from https://nodejs.org/en/download. The packaging machine's exact environment is recorded in `build-info.json`.
+Extract the source ZIP and run from its root using Node.js **26.13.0** and npm **11.20.0** on macOS or Linux. Install Node from https://nodejs.org/en/download. The packaging machine's exact environment is recorded in `build-info.json`.
 
 ```sh
-python3 scripts/build_review.py
+node scripts/build_review.ts
 ```
 
 The script installs the locked dependencies with `npm ci`, rebuilds the TypeScript sources with esbuild, and copies the license and privacy disclosure into `distribution/`. Compare those files byte-for-byte with the unsigned extension ZIP. The build needs access to the npm registry, but no GitHub account or secret.

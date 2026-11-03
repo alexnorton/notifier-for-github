@@ -6,7 +6,7 @@ A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindres
 
 1. Register an **OAuth App** in [GitHub developer settings](https://github.com/settings/developers). Enable **Device Flow** and use `http://localhost/` as the callback URL (unused by device flow).
 2. Copy `.env.example` to `.env` and set `GITHUB_OAUTH_APP_CLIENT_ID` to your app's public client ID. No client secret is needed. Token expiration can remain enabled; refresh is supported.
-3. With Node.js 26 LTS and npm installed:
+3. With Node.js 26.13.0 and npm installed:
 
    ```sh
    npm ci
@@ -28,7 +28,7 @@ Temporary add-ons are removed when Firefox restarts. For permanent installation 
 npm run package:signing
 ```
 
-This requires Python 3.9+ and writes an unsigned extension ZIP, matching source ZIP, reviewer notes, and checksums to `artifacts/signing/<version>/`. The source ZIP includes the public client ID needed to reproduce the build; `.env`, user tokens, and signing credentials are excluded.
+This writes an unsigned extension ZIP, matching source ZIP, reviewer notes, and checksums to `artifacts/signing/<version>/`. The source ZIP includes the public client ID needed to reproduce the build; `.env`, user tokens, and signing credentials are excluded.
 
 Submit the unsigned ZIP at the [Mozilla Developer Hub](https://addons.mozilla.org/developers/), choosing **On your own**. Attach the source ZIP and reviewer notes. Install the resulting signed XPI through `about:addons` → gear menu → **Install Add-on From File…**. For updates, increment `source/manifest.json`'s version, keep the extension ID, and repeat.
 

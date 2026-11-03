@@ -2,7 +2,7 @@
 	"private": true,
 	"type": "module",
 	"engines": {
-		"node": ">=26 <27"
+		"node": ">=26.8 <27"
 	},
 	"scripts": {
 		"test": "node --import ./test/fixtures/browser.ts --test test/*-test.ts",
@@ -12,7 +12,7 @@
 		"build": "node scripts/build.ts",
 		"watch": "node scripts/build.ts --watch",
 		"check": "npm run lint && npm run typecheck && npm test && npm run build && addons-linter distribution --self-hosted --warnings-as-errors",
-		"package:signing": "python3 scripts/package_signing.py"
+		"package:signing": "node scripts/package_signing.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.4",
