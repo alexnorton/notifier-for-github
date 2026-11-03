@@ -100,7 +100,7 @@ export async function removeNotification(notificationId: string) {
 export function getNotificationObject(notificationInfo: GitHubNotification) {
 	return {
 		title: notificationInfo.subject.title,
-		iconUrl: browser.runtime.getURL('icon-notif.png'),
+		iconUrl: browser.runtime.getURL('icon-github.svg'),
 		type: 'basic' as const,
 		message: notificationInfo.repository.full_name,
 		contextMessage: getNotificationReasonText(notificationInfo.reason),

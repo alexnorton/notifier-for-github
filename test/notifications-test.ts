@@ -35,7 +35,7 @@ test('notification payload preserves title, repository, reason, and extension ic
 		message: 'owner/repo',
 		contextMessage: 'PR Review Requested',
 		type: 'basic',
-		iconUrl: 'moz-extension://test/icon-notif.png',
+		iconUrl: 'moz-extension://test/icon-github.svg',
 	});
 });
 

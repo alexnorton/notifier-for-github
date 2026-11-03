@@ -32,9 +32,8 @@ async function compile() {
 		'manifest.json',
 		'options.html',
 		'options.css',
-		'icon.png',
-		'icon-toolbar.png',
-		'icon-notif.png',
+		'icon.svg',
+		'icon-github.svg',
 		'sounds',
 	]) {
 		await cp(`source/${file}`, `distribution/${file}`, { recursive: true });
