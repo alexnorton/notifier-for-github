@@ -3,15 +3,7 @@ import { beforeEach, test } from 'node:test';
 import * as notifications from '../source/lib/notifications-service.ts';
 import { openTab } from '../source/lib/tabs-service.ts';
 import type { GitHubNotification } from '../source/types.ts';
-import {
-	audioCreated,
-	audioPlayed,
-	extension,
-	fetchResponses,
-	json,
-	local,
-	permissions,
-} from './fixtures/browser.ts';
+import { extension, fetchResponses, json, local, permissions } from './fixtures/browser.ts';
 
 const notification: GitHubNotification = {
 	id: '1',
@@ -115,8 +107,8 @@ test('repository invitations open the invitations page', async () => {
 	);
 });
 
-test('desktop filters suppress unselected repositories and sound plays for matching updates', async () => {
-	local.options = { showDesktopNotif: true, playNotifSound: true, filterNotifications: true };
+test('desktop filters suppress unselected repositories', async () => {
+	local.options = { showDesktopNotif: true, filterNotifications: true };
 	local.repositories = { owner: { repo: true } };
 	fetchResponses(
 		json([
@@ -131,16 +123,13 @@ test('desktop filters suppress unselected repositories and sound plays for match
 	await notifications.checkNotifications('2025-12-30T00:00:00Z');
 	assert.equal(extension.notifications.create.mock.callCount(), 1);
 	assert.equal(local['github-notifier-2'], undefined);
-	assert.equal(audioPlayed.mock.callCount(), 1);
-	assert.equal(audioCreated.mock.calls[0].arguments[0], 'moz-extension://test/sounds/bell.ogg');
 });
 
-test('no matching updates produce neither sound nor desktop notifications', async () => {
-	local.options = { showDesktopNotif: true, playNotifSound: true };
+test('no matching updates produce no desktop notifications', async () => {
+	local.options = { showDesktopNotif: true };
 	fetchResponses(json([]));
 	await notifications.checkNotifications('yesterday');
 	assert.equal(extension.notifications.create.mock.callCount(), 0);
-	assert.equal(audioPlayed.mock.callCount(), 0);
 });
 
 test('notification polling failures do not escape the background handler', async (t) => {

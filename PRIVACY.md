@@ -1,6 +1,6 @@
 # Privacy information: Notifier for GitHub (local OAuth)
 
-This extension displays GitHub notification counts and, when enabled, desktop notifications and sounds. It connects to github.com and api.github.com over HTTPS. It has no developer-operated server, advertising, analytics, or telemetry.
+This extension displays GitHub notification counts and, when enabled, desktop notifications. It connects to github.com and api.github.com over HTTPS. It has no developer-operated server, advertising, analytics, or telemetry.
 
 ## GitHub authentication and requests
 

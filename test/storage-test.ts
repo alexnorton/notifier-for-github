@@ -7,7 +7,6 @@ import { local } from './fixtures/browser.ts';
 
 test('settings start with defaults and merge stored local preferences', async () => {
 	assert.deepEqual(await options.getAll(), {
-		playNotifSound: false,
 		showDesktopNotif: false,
 		onlyParticipating: false,
 		reuseTabs: false,
@@ -17,18 +16,15 @@ test('settings start with defaults and merge stored local preferences', async ()
 	assert.deepEqual(await repositories.getAll(), {});
 	local.options = { onlyParticipating: true };
 	assert.equal((await options.getAll()).onlyParticipating, true);
-	assert.equal((await options.getAll()).playNotifSound, false);
+	assert.equal((await options.getAll()).showDesktopNotif, false);
 });
 
 test('concurrent updates retain both changes and store plain local objects', async () => {
 	local.auth = { accessToken: 'existing-token' };
 	local.options = { onlyParticipating: true };
-	await Promise.all([
-		options.set({ playNotifSound: true }),
-		options.set({ filterNotifications: true }),
-	]);
+	await Promise.all([options.set({ reuseTabs: true }), options.set({ filterNotifications: true })]);
 	const value = await options.getAll();
-	assert.equal(value.playNotifSound, true);
+	assert.equal(value.reuseTabs, true);
 	assert.equal(value.filterNotifications, true);
 	assert.equal(value.onlyParticipating, true);
 	assert.deepEqual(local.options, value);

@@ -1,6 +1,6 @@
 # Notifier for GitHub — Firefox OAuth fork
 
-A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindresorhus/notifier-for-github) using GitHub OAuth device flow instead of personal access tokens. Supports github.com on desktop Firefox 142 or newer, with unread counts, desktop notifications, sounds, and repository filtering.
+A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindresorhus/notifier-for-github) using GitHub OAuth device flow instead of personal access tokens. Supports github.com on desktop Firefox 142 or newer, with unread counts, desktop notifications, and repository filtering.
 
 ## Setup
 

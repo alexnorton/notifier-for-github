@@ -34,7 +34,6 @@ async function compile() {
 		'options.css',
 		'icon.svg',
 		'icon-github.svg',
-		'sounds',
 	]) {
 		await cp(`source/${file}`, `distribution/${file}`, { recursive: true });
 	}

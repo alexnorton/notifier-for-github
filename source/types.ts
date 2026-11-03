@@ -1,5 +1,4 @@
 export interface Options {
-	playNotifSound: boolean;
 	showDesktopNotif: boolean;
 	onlyParticipating: boolean;
 	reuseTabs: boolean;

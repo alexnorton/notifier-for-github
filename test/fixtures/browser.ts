@@ -79,18 +79,6 @@ Object.defineProperty(globalThis, 'browser', { value: extension, configurable: t
 // Node 26 provides the same Web Locks API used by Firefox.
 Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
 
-export const audioPlayed = mock.fn(async () => {});
-export const audioCreated = mock.fn((_source: string) => {});
-Object.defineProperty(globalThis, 'Audio', {
-	configurable: true,
-	value: class {
-		constructor(source: string) {
-			audioCreated(source);
-		}
-		play = audioPlayed;
-	},
-});
-
 function resetCalls(object: object) {
 	for (const value of Object.values(object)) {
 		if (typeof value === 'function') {
@@ -104,7 +92,6 @@ function resetCalls(object: object) {
 const originalFetch = globalThis.fetch;
 beforeEach(() => {
 	resetCalls(extension);
-	resetCalls({ audioPlayed, audioCreated });
 	for (const key of Object.keys(local)) delete local[key];
 	permissions.clear();
 	permissions.add('notifications');

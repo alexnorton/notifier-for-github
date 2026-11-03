@@ -27,8 +27,8 @@ async function handleLastModified(newLastModified: string) {
 
 	// Something has changed since we last accessed, display any new notifications
 	if (newLastModified !== lastModified) {
-		const { showDesktopNotif, playNotifSound } = await optionsStorage.getAll();
-		if (showDesktopNotif === true || playNotifSound === true) {
+		const { showDesktopNotif } = await optionsStorage.getAll();
+		if (showDesktopNotif) {
 			await checkNotifications(lastModified);
 		}
 

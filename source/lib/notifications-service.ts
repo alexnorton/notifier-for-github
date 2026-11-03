@@ -124,15 +124,10 @@ export async function showNotifications(notifications: GitHubNotification[]) {
 	}
 }
 
-export async function playNotificationSound() {
-	const audio = new Audio(browser.runtime.getURL('sounds/bell.ogg'));
-	await audio.play();
-}
-
 export async function checkNotifications(lastModified: string) {
 	try {
 		let notifications = await getNotifications({ lastModified });
-		const { showDesktopNotif, playNotifSound, filterNotifications } = await optionsStorage.getAll();
+		const { showDesktopNotif, filterNotifications } = await optionsStorage.getAll();
 
 		if (filterNotifications) {
 			const repositories = await repositoriesStorage.getAll();
@@ -140,10 +135,6 @@ export async function checkNotifications(lastModified: string) {
 				const { owner, repository } = parseFullName(full_name);
 				return Boolean(repositories[owner]?.[repository]);
 			});
-		}
-
-		if (playNotifSound && notifications.length > 0) {
-			await playNotificationSound();
 		}
 
 		if (showDesktopNotif) {
