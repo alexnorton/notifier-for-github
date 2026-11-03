@@ -3,7 +3,7 @@
 	--github-red: #cb2431;
 }
 
-html:not(.is-edgium) {
+html {
 	min-width: 550px;
 	overflow-x: hidden;
 }
@@ -44,14 +44,6 @@ input:not([type='checkbox']) {
 input:not([type='checkbox']):invalid {
 	color: var(--github-red);
 	border: 1px solid !important;
-}
-
-/*
-Show only a part of the token
-https://github.com/sindresorhus/refined-github/issues/1374#issuecomment-397906701
-*/
-input[type='text'][name='token'] {
-	width: 35ch !important;
 }
 
 .hidden {

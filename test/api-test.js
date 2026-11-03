@@ -13,94 +13,17 @@ test.beforeEach(t => {
 	};
 
 	browser.flush();
+	browser.storage.local.get.resolves({auth: {accessToken: 'oauth-test-token'}});
 
 	browser.storage.sync.get.callsFake((key, cb) => {
 		cb(t.context.defaultOptions);
 	});
 });
 
-test.serial('#getApiUrl uses default endpoint if rootUrl matches GitHub', async t => {
-	const {service} = t.context;
-
-	browser.storage.sync.get.callsFake((key, cb) => {
-		cb({
-			options: {
-				rootUrl: 'https://api.github.com/'
-			}
-		});
-	});
-
-	t.is(await service.getApiUrl(), 'https://api.github.com');
-});
-
-test.serial('#getApiUrl uses custom endpoint if rootUrl is something other than GitHub', async t => {
-	const {service} = t.context;
-
-	browser.storage.sync.get.callsFake((storageName, callback) => {
-		callback({
-			options: {
-				rootUrl: 'https://git.something.com/'
-			}
-		});
-	});
-
-	t.is(await service.getApiUrl(), 'https://git.something.com/api/v3');
-});
-
-test.serial('#getGitHubOrigin uses default endpoint if rootUrl matches GitHub API url', async t => {
-	const {service} = t.context;
-
-	browser.storage.sync.get.callsFake((key, cb) => {
-		cb({
-			options: {
-				rootUrl: 'https://api.github.com/'
-			}
-		});
-	});
-
-	t.is(await service.getGitHubOrigin(), 'https://github.com');
-});
-
-test.serial('#getGitHubOrigin uses custom endpoint if rootUrl is something other than GitHub', async t => {
-	const {service} = t.context;
-
-	browser.storage.sync.get.callsFake((storageName, callback) => {
-		callback({
-			options: {
-				rootUrl: 'http://git.something.com/'
-			}
-		});
-	});
-
-	t.is(await service.getGitHubOrigin(), 'http://git.something.com');
-});
-
-test.serial('#getGitHubOrigin uses custom endpoint if rootUrl has trailing slash removed', async t => {
-	const {service} = t.context;
-
-	browser.storage.sync.get.callsFake((storageName, callback) => {
-		callback({
-			options: {
-				rootUrl: 'https://git.something.com'
-			}
-		});
-	});
-
-	t.is(await service.getGitHubOrigin(), 'https://git.something.com');
-});
-
-test.serial('#getGitHubOrigin respects "http:" protocol on non-GitHub servers', async t => {
-	const {service} = t.context;
-
-	browser.storage.sync.get.callsFake((storageName, callback) => {
-		callback({
-			options: {
-				rootUrl: 'http://git.something.com/'
-			}
-		});
-	});
-
-	t.is(await service.getGitHubOrigin(), 'http://git.something.com');
+test.serial('#getApiUrl always uses github.com, ignoring legacy Enterprise settings', async t => {
+	browser.storage.sync.get.callsFake((key, callback) => callback({options: {rootUrl: 'https://enterprise.example'}}));
+	t.is(await api.getApiUrl(), 'https://api.github.com');
+	t.is(await api.getGitHubOrigin(), 'https://github.com');
 });
 
 test.serial('#getTabUrl uses default page if rootUrl matches GitHub', async t => {
@@ -116,21 +39,6 @@ test.serial('#getTabUrl uses default page if rootUrl matches GitHub', async t =>
 	});
 
 	t.is(await service.getTabUrl(), 'https://github.com/notifications');
-});
-
-test.serial('#getTabUrl uses uses custom page if rootUrl is something other than GitHub', async t => {
-	const {service} = t.context;
-
-	browser.storage.sync.get.callsFake((storageName, callback) => {
-		callback({
-			options: {
-				rootUrl: 'https://git.something.com/',
-				onlyParticipating: false
-			}
-		});
-	});
-
-	t.is(await service.getTabUrl(), 'https://git.something.com/notifications');
 });
 
 test.serial('#getTabUrl respects useParticipatingCount setting', async t => {
@@ -228,3 +136,22 @@ test.serial('#makeApiRequest makes networkRequest with provided params', async t
 
 	t.true(global.fetch.calledWith('https://api.github.com/resource?user=sindre'));
 });
+
+test.serial('#getHeaders reads OAuth credentials from local storage', async t => {
+	const headers = await api.getHeaders();
+	t.is(headers.Authorization, 'Bearer oauth-test-token');
+});
+
+test.serial('#makeApiRequest preserves missing-auth errors without making a request', async t => {
+	browser.storage.local.get.resolves({});
+	global.fetch = fakeFetch();
+	await t.throwsAsync(api.makeApiRequest('/notifications'), {message: 'missing token'});
+	t.false(global.fetch.called);
+});
+
+for (const [status, message] of [[401, 'reconnect'], [403, 'forbidden']]) {
+	test.serial(`#makeApiRequest distinguishes HTTP ${status}`, async t => {
+		global.fetch = fakeFetch({status});
+		await t.throwsAsync(api.makeApiRequest('/notifications'), {message});
+	});
+}

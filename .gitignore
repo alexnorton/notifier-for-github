@@ -2,3 +2,9 @@ node_modules
 yarn.lock
 distribution
 .parcel-cache
+.env
+.env.*
+!.env.example
+artifacts/
+.DS_Store
+__pycache__/

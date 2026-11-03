@@ -2,10 +2,15 @@ import browser from 'webextension-polyfill';
 import optionsStorage from './options-storage.js';
 import initRepositoriesForm from './repositories.js';
 import {requestPermission} from './lib/permissions-service.js';
+import initAuthentication from './auth-options.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
 	try {
 		await initOptionsForm();
+		await initAuthentication(async () => {
+			await browser.runtime.sendMessage({action: 'update'});
+			await initRepositoriesForm();
+		});
 		await initRepositoriesForm();
 		initGlobalSyncListener();
 	} catch (error) {
@@ -52,9 +57,4 @@ async function initOptionsForm() {
 			});
 		}
 	}
-}
-
-// Detect Chromium based Microsoft Edge for some CSS styling
-if (navigator.userAgent.includes('Edg/')) {
-	document.documentElement.classList.add('is-edgium');
 }

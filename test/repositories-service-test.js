@@ -13,6 +13,7 @@ test.beforeEach(t => {
 	};
 
 	browser.flush();
+	browser.storage.local.get.resolves({auth: {accessToken: 'oauth-test-token'}});
 
 	browser.storage.sync.get.callsFake((_, cb) => cb(t.context.defaultOptions));
 	browser.storage.sync.set.callsFake((_, cb) => cb());

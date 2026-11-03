@@ -13,9 +13,11 @@ export const notificationReasons = new Map([
 ]);
 
 export const errorTitles = new Map([
-	['missing token', 'Missing access token, please create one and enter it in Options'],
+	['missing token', 'Connect to GitHub in the extension options'],
+	['reconnect', 'Reconnect to GitHub in the extension options'],
+	['forbidden', 'GitHub denied access: check OAuth scopes, organization approval, SSO, or rate limits'],
 	['server error', 'GitHub having issues serving requests'],
-	['client error', 'Invalid token, enter a valid one'],
+	['client error', 'GitHub rejected the request; check the extension options'],
 	['network error', 'You have to be connected to the Internet'],
 	['parse error', 'Unable to handle server response'],
 	['default', 'Unknown error']

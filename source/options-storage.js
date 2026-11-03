@@ -2,8 +2,6 @@ import OptionsSync from 'webext-options-sync';
 
 const optionsStorage = new OptionsSync({
 	defaults: {
-		token: '',
-		rootUrl: 'https://github.com/',
 		playNotifSound: false,
 		showDesktopNotif: false,
 		onlyParticipating: false,

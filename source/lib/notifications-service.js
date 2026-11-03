@@ -125,13 +125,8 @@ export async function showNotifications(notifications) {
 }
 
 export async function playNotificationSound() {
-	await browser.runtime.sendMessage({
-		action: 'play',
-		options: {
-			source: 'sounds/bell.ogg',
-			volume: 1
-		}
-	});
+	const audio = new Audio(browser.runtime.getURL('sounds/bell.ogg'));
+	await audio.play();
 }
 
 export async function checkNotifications(lastModified) {

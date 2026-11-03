@@ -6,20 +6,24 @@
 <link rel="stylesheet" href="options.css">
 <form id="options-form">
 	<section>
-		<h3>API Access</h3>
-
+		<h3>GitHub account</h3>
+		<p id="auth-status" role="status" aria-live="polite">Checking connection…</p>
+		<p>
+			<button type="button" id="connect-github">Connect to GitHub</button>
+			<button type="button" id="disconnect-github" hidden>Disconnect</button>
+			<button type="button" id="cancel-auth" hidden>Cancel</button>
+		</p>
 		<label>
-			<h4>Root URL</h4>
-			<input type="url" name="rootUrl" placeholder="e.g. https://github.yourco.com/">
+			<input type="checkbox" id="include-private-repos">
+			Also allow repository access for private repository details and filtering (repo scope)
 		</label>
-		<p class="small">Specify the root URL to your GitHub Enterprise. For public GitHub instance this should be `https://github.com`</p>
-
-		<label>
-			<h4>Token</h4>
-			<input type="text" name="token" placeholder="ghp_a1b2c3d4e5f6g7h8i9j0a1b2c3d4e5f6g7h8" pattern="[\da-f]{40}|ghp_\w{36,251}" spellcheck="false">
-		</label>
-		<p class="small">For public repositories, <a href="https://github.com/settings/tokens/new?scopes=notifications&description=Notifier for GitHub extension" target="_blank">create a token</a> with the <strong>notifications</strong> permission and specify it.</p>
-		<p class="small">If you want notifications for private repositories, you'll need to <a href="https://github.com/settings/tokens/new?scopes=notifications,repo&description=Notifier for GitHub extension" target="_blank">create a token</a> with the <strong>notifications</strong> and <strong>repo</strong> permissions.</p>
+		<p class="small">Notification access is requested by default. The optional repo scope grants broad read and write access to repositories.</p>
+		<div id="device-authorization" hidden>
+			<p>Enter this code on GitHub: <strong id="device-code"></strong></p>
+			<p><a id="verification-link" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">Open GitHub to authorize</a></p>
+			<p class="small">Keep this options page open until authorization finishes.</p>
+		</div>
+		<p class="small"><a href="https://github.com/settings/applications" target="_blank" rel="noopener noreferrer">Manage or revoke GitHub app access</a>. Disconnect removes credentials from this browser.</p>
 	</section>
 
 	<hr>

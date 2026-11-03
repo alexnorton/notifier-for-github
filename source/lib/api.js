@@ -1,16 +1,9 @@
 import optionsStorage from '../options-storage.js';
 import {parseLinkHeader} from '../util.js';
+import {getAccessToken} from './auth.js';
 
 export async function getGitHubOrigin() {
-	const {rootUrl} = await optionsStorage.getAll();
-	const {origin} = new URL(rootUrl);
-
-	// TODO: Drop `api.github.com` check when dropping migrations
-	if (origin === 'https://api.github.com' || origin === 'https://github.com') {
-		return 'https://github.com';
-	}
-
-	return origin;
+	return 'https://github.com';
 }
 
 export async function getTabUrl() {
@@ -21,15 +14,7 @@ export async function getTabUrl() {
 }
 
 export async function getApiUrl() {
-	const {rootUrl} = await optionsStorage.getAll();
-	const {origin} = new URL(rootUrl);
-
-	// TODO: Drop `api.github.com` check when dropping migrations
-	if (origin === 'https://api.github.com' || origin === 'https://github.com') {
-		return 'https://api.github.com';
-	}
-
-	return `${origin}/api/v3`;
+	return 'https://api.github.com';
 }
 
 export async function getParsedUrl(endpoint, parameters) {
@@ -39,11 +24,7 @@ export async function getParsedUrl(endpoint, parameters) {
 }
 
 export async function getHeaders() {
-	const {token} = await optionsStorage.getAll();
-
-	if (!token) {
-		throw new Error('missing token');
-	}
+	const token = await getAccessToken();
 
 	return {
 		/* eslint-disable quote-props */
@@ -55,10 +36,12 @@ export async function getHeaders() {
 
 export async function makeApiRequest(endpoint, parameters) {
 	const url = await getParsedUrl(endpoint, parameters);
+	const requestHeaders = await getHeaders();
 	let response;
 	try {
 		response = await fetch(url, {
-			headers: await getHeaders()
+			headers: requestHeaders,
+			signal: AbortSignal.timeout(15_000)
 		});
 	} catch (error) {
 		console.error(error);
@@ -69,6 +52,14 @@ export async function makeApiRequest(endpoint, parameters) {
 
 	if (status >= 500) {
 		return Promise.reject(new Error('server error'));
+	}
+
+	if (status === 401) {
+		throw new Error('reconnect');
+	}
+
+	if (status === 403) {
+		throw new Error('forbidden');
 	}
 
 	if (status >= 400) {

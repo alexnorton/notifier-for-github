@@ -34,7 +34,7 @@ test.beforeEach(t => {
 
 	browser.flush();
 
-	browser.storage.local.get.resolves({});
+	browser.storage.local.get.resolves({auth: {accessToken: 'oauth-test-token'}});
 	browser.storage.local.get.withArgs(t.context.notificationId)
 		.resolves({
 			[t.context.notificationId]: {

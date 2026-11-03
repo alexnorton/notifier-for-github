@@ -14,3 +14,19 @@ global.window = {
 // Required for `webext-options-sync`
 global.chrome = global.browser;
 global.location = new URL('https://github.com');
+
+// Firefox's Web Locks serialize credential updates across extension pages.
+let authLock = Promise.resolve();
+Object.defineProperty(global, 'navigator', {
+	configurable: true,
+	value: {
+		userAgent: 'Firefox',
+		locks: {
+			request(name, callback) {
+				const result = authLock.then(callback);
+				authLock = result.catch(() => {});
+				return result;
+			}
+		}
+	}
+});

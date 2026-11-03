@@ -3,11 +3,10 @@ import delay from 'delay';
 import optionsStorage from './options-storage.js';
 import localStore from './lib/local-store.js';
 import {openTab} from './lib/tabs-service.js';
-import {queryPermission} from './lib/permissions-service.js';
 import {getNotificationCount, getTabUrl} from './lib/api.js';
 import {renderCount, renderError, renderWarning} from './lib/badge.js';
 import {checkNotifications, openNotification} from './lib/notifications-service.js';
-import {isChrome, isNotificationTargetPage} from './util.js';
+import {isNotificationTargetPage} from './util.js';
 
 async function scheduleNextAlarm(interval) {
 	const intervalSetting = await localStore.get('interval') || 60;
@@ -20,8 +19,8 @@ async function scheduleNextAlarm(interval) {
 	// Delay less than 1 minute will cause a warning
 	const delayInMinutes = Math.max(Math.ceil(intervalValue / 60), 1);
 
-	browser.alarms.clearAll();
-	browser.alarms.create('update', {delayInMinutes});
+	await browser.alarms.clear('update');
+	await browser.alarms.create('update', {delayInMinutes});
 }
 
 async function handleLastModified(newLastModified) {
@@ -43,8 +42,8 @@ async function updateNotificationCount() {
 	const {count, interval, lastModified} = response;
 
 	renderCount(count);
-	scheduleNextAlarm(interval);
-	handleLastModified(lastModified);
+	await scheduleNextAlarm(interval);
+	await handleLastModified(lastModified);
 }
 
 function handleError(error) {
@@ -57,7 +56,14 @@ function handleOfflineStatus() {
 	renderWarning('offline');
 }
 
-async function update() {
+let pendingUpdate = Promise.resolve();
+
+function update() {
+	pendingUpdate = pendingUpdate.then(performUpdate).catch(handleError);
+	return pendingUpdate;
+}
+
+async function performUpdate() {
 	if (navigator.onLine) {
 		try {
 			await updateNotificationCount();
@@ -79,15 +85,18 @@ function handleInstalled(details) {
 	}
 }
 
-async function onMessage(message) {
+function onMessage(message) {
 	if (message.action === 'update') {
-		await addHandlers();
-		await update();
+		addOptionalHandlers();
+		return update();
 	}
+
+	return undefined;
 }
 
 async function onTabUpdated(tabId, changeInfo, tab) {
-	if (changeInfo.status !== 'complete') {
+	const {updateCountOnNavigation} = await optionsStorage.getAll();
+	if (!updateCountOnNavigation || changeInfo.status !== 'complete' || !tab.url) {
 		return;
 	}
 
@@ -101,51 +110,24 @@ function onNotificationClick(id) {
 	openNotification(id);
 }
 
-async function createOffscreenDocument() {
-	if (await browser.offscreen.hasDocument()) {
-		return;
-	}
-
-	await browser.offscreen.createDocument({
-		url: 'offscreen.html',
-		reasons: ['AUDIO_PLAYBACK'],
-		justification: 'To play an audio chime indicating notifications'
-	});
-}
-
-async function addHandlers() {
-	const {updateCountOnNavigation} = await optionsStorage.getAll();
-
-	if (await queryPermission('notifications')) {
+function addOptionalHandlers() {
+	if (browser.notifications?.onClicked && !browser.notifications.onClicked.hasListener(onNotificationClick)) {
 		browser.notifications.onClicked.addListener(onNotificationClick);
 	}
-
-	if (await queryPermission('tabs')) {
-		if (updateCountOnNavigation) {
-			browser.tabs.onUpdated.addListener(onTabUpdated);
-		} else {
-			browser.tabs.onUpdated.removeListener(onTabUpdated);
-		}
-	}
 }
 
-async function init() {
-	browser.alarms.onAlarm.addListener(update);
-	scheduleNextAlarm();
-
-	browser.runtime.onMessage.addListener(onMessage);
-	browser.runtime.onInstalled.addListener(handleInstalled);
-
-	// Chrome specific API
-	if (isChrome(navigator.userAgent)) {
-		browser.permissions.onAdded.addListener(addHandlers);
+// Event-page listeners must be registered before any asynchronous initialization.
+browser.alarms.onAlarm.addListener(alarm => {
+	if (alarm.name === 'update') {
+		return update();
 	}
+});
+browser.runtime.onMessage.addListener(onMessage);
+browser.runtime.onInstalled.addListener(handleInstalled);
+browser.runtime.onStartup.addListener(update);
+browser.action.onClicked.addListener(handleBrowserActionClick);
+browser.permissions.onAdded.addListener(addOptionalHandlers);
+browser.tabs.onUpdated.addListener(onTabUpdated);
 
-	browser.action.onClicked.addListener(handleBrowserActionClick);
-
-	await createOffscreenDocument();
-	addHandlers();
-	update();
-}
-
-init();
+addOptionalHandlers();
+update();
