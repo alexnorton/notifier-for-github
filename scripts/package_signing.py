@@ -40,6 +40,7 @@ def main():
     command += ["--input-type=module", "--eval", "process.stdout.write(JSON.stringify(process.env.GITHUB_OAUTH_APP_CLIENT_ID || ''))"]
     client_id = json.loads(subprocess.check_output(command, cwd=ROOT, text=True))
     build(client_id)
+    subprocess.run(["npm", "exec", "--", "addons-linter", "distribution", "--self-hosted", "--warnings-as-errors"], cwd=ROOT, check=True)
 
     manifest = json.loads((ROOT / "distribution/manifest.json").read_text())
     version = manifest["version"]
@@ -55,7 +56,7 @@ def main():
     sources = {}
     for dirname in ("source", "test", "scripts"):
         sources.update({f"{dirname}/{name}": contents for name, contents in collect_files(ROOT / dirname).items()})
-    for filename in ("package.json", "package-lock.json", ".parcelrc", ".terserrc", ".editorconfig", ".env.example", "license", "readme.md", "PRIVACY.md", "REVIEW_BUILD.md"):
+    for filename in ("package.json", "package-lock.json", "tsconfig.json", "biome.json", ".node-version", ".editorconfig", ".env.example", "license", "readme.md", "PRIVACY.md", "REVIEW_BUILD.md"):
         sources[filename] = (ROOT / filename).read_bytes()
     sources["review-config.json"] = (json.dumps({"githubOAuthAppClientId": client_id}, indent=2) + "\n").encode()
     build_info = {
@@ -77,7 +78,7 @@ def main():
         "The included public OAuth client ID needs no secret. To test, use your\n"
         "own GitHub account with Connect to GitHub in the extension options.\n"
         "The default scope is notifications; repo access is optional.\n"
-        "See PRIVACY.md for authentication, GitHub requests, and Firefox Sync.\n"
+        "See PRIVACY.md for authentication, GitHub requests, and local storage.\n"
     )
     sums = "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in (extension_path, source_path))
     (output / "SHA256SUMS").write_text(sums)

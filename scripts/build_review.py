@@ -3,7 +3,6 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 
 
@@ -14,13 +13,8 @@ def build(client_id):
     """Build with the public client ID and include the disclosure and license."""
     if not isinstance(client_id, str) or not client_id.strip():
         raise ValueError("A nonempty public OAuth client ID is required")
-    distribution = ROOT / "distribution"
-    if distribution.exists():
-        shutil.rmtree(distribution)
     environment = dict(os.environ, GITHUB_OAUTH_APP_CLIENT_ID=client_id)
     subprocess.run(["npm", "run", "build"], cwd=ROOT, env=environment, check=True)
-    for filename in ("license", "PRIVACY.md"):
-        shutil.copyfile(ROOT / filename, distribution / filename)
 
 
 if __name__ == "__main__":

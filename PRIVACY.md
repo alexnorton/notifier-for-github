@@ -12,14 +12,12 @@ The default OAuth scope is notifications. You can separately choose the broad re
 
 ## Browser storage and permissions
 
-Access and refresh tokens, cached account information, polling timestamps, and desktop notification details are stored in Firefox's local extension storage. Tokens are not stored in Firefox Sync.
-
-Preferences and repository filter selections use Firefox's storage.sync API. Firefox may synchronize these settings, including selected repository owner/name identifiers, through your Mozilla account when Firefox Sync is enabled. Mozilla's privacy information is available at https://www.mozilla.org/privacy/firefox/
+Access and refresh tokens, cached account information, polling timestamps, desktop notification details, preferences, and repository filter selections are stored in Firefox's local extension storage. The extension does not use Firefox Sync.
 
 The optional tabs permission supports reusing notification tabs and detecting when to refresh the count after you navigate to GitHub notifications, issues, or pull requests. Tab URLs are checked inside the browser; the extension does not upload your browsing history. The optional notifications permission enables desktop notifications.
 
 ## Removing data and access
 
-Disconnect removes the local access and refresh tokens, cached account identity, notification cache, polling timestamp, and repository filter selections. Other preferences remain. Revoking access under https://github.com/settings/applications invalidates the app's GitHub authorization. You may also remove the extension and manage Firefox Sync through Firefox settings.
+Disconnect removes the local access and refresh tokens, cached account identity, notification cache, polling timestamp, and repository filter selections. Other preferences remain. Revoking access under https://github.com/settings/applications invalidates the app's GitHub authorization. You may also remove the extension through Firefox settings.
 
 Temporary extension removal can leave local extension storage behind; use Disconnect when you want this extension's credentials removed.

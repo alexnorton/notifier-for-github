@@ -6,7 +6,7 @@ A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindres
 
 1. Register an **OAuth App** in [GitHub developer settings](https://github.com/settings/developers). Enable **Device Flow** and use `http://localhost/` as the callback URL (unused by device flow).
 2. Copy `.env.example` to `.env` and set `GITHUB_OAUTH_APP_CLIENT_ID` to your app's public client ID. No client secret is needed. Token expiration can remain enabled; refresh is supported.
-3. With Node.js 22 and npm installed:
+3. With Node.js 26 LTS and npm installed:
 
    ```sh
    npm ci
@@ -18,7 +18,7 @@ A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindres
 
 The default OAuth scope is `notifications`. Enable the optional `repo` scope and reconnect if you need private repository details or filtering. That scope grants broad repository access. Organization resources may require app approval and SSO.
 
-Credentials stay in local extension storage. Preferences and repository filters may use Firefox Sync. **Disconnect** clears credentials and account caches; revoke the app in [GitHub settings](https://github.com/settings/applications) to remove its authorization. See [PRIVACY.md](PRIVACY.md).
+Credentials, preferences, and repository filters stay in local extension storage. **Disconnect** clears credentials and account caches; revoke the app in [GitHub settings](https://github.com/settings/applications) to remove its authorization. See [PRIVACY.md](PRIVACY.md).
 
 ## Permanent installation
 
@@ -35,10 +35,10 @@ Submit the unsigned ZIP at the [Mozilla Developer Hub](https://addons.mozilla.or
 ## Development
 
 ```sh
-npm test
+npm run check
 npm run watch
 ```
 
-Use Node.js 22 for the older upstream lint tooling. [REVIEW_BUILD.md](REVIEW_BUILD.md) describes rebuilding a signing submission. This fork has its own extension ID; disable the store version to avoid duplicate notifications.
+Application code, tests, and build scripts use TypeScript. Node runs tests and scripts natively; esbuild bundles the Firefox code. `npm run check` runs Biome, TypeScript checking, native Node tests, the build, and Mozilla validation. [REVIEW_BUILD.md](REVIEW_BUILD.md) describes rebuilding a signing submission. This fork has its own extension ID; disable the store version to avoid duplicate notifications.
 
 MIT license; upstream copyright notices are retained in [license](license).

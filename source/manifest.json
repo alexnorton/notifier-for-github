@@ -1,6 +1,6 @@
 {
 	"name": "Notifier for GitHub (local OAuth)",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Displays your GitHub notifications unread count",
 	"homepage_url": "https://github.com/sindresorhus/notifier-for-github",
 	"manifest_version": 3,
@@ -9,32 +9,18 @@
 			"id": "notifier-for-github-oauth@local.invalid",
 			"strict_min_version": "142.0",
 			"data_collection_permissions": {
-				"required": [
-					"authenticationInfo",
-					"websiteContent"
-				]
+				"required": ["authenticationInfo", "websiteContent"]
 			}
 		}
 	},
 	"icons": {
 		"128": "icon.png"
 	},
-	"permissions": [
-		"alarms",
-		"storage"
-	],
-	"host_permissions": [
-		"https://github.com/*",
-		"https://api.github.com/*"
-	],
-	"optional_permissions": [
-		"tabs",
-		"notifications"
-	],
+	"permissions": ["alarms", "storage"],
+	"host_permissions": ["https://github.com/*", "https://api.github.com/*"],
+	"optional_permissions": ["tabs", "notifications"],
 	"background": {
-		"scripts": [
-			"background.js"
-		]
+		"scripts": ["background.js"]
 	},
 	"action": {
 		"default_icon": "icon-toolbar.png"
@@ -44,10 +30,7 @@
 	},
 	"web_accessible_resources": [
 		{
-			"resources": [
-				"icon-notif.png",
-				"sounds/bell.ogg"
-			],
+			"resources": ["icon-notif.png", "sounds/bell.ogg"],
 			"matches": []
 		}
 	]

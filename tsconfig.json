@@ -1,0 +1,15 @@
+{
+	"compilerOptions": {
+		"target": "ES2024",
+		"module": "NodeNext",
+		"strict": true,
+		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"erasableSyntaxOnly": true,
+		"verbatimModuleSyntax": true,
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"types": ["node", "firefox-webext-browser"],
+		"skipLibCheck": true
+	},
+	"include": ["source/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
+}

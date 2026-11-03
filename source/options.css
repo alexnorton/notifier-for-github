@@ -1,11 +1,22 @@
 :root {
-	--github-green: #28a745;
 	--github-red: #cb2431;
 }
 
 html {
+	max-width: 700px;
+	margin: auto;
 	min-width: 550px;
 	overflow-x: hidden;
+}
+
+body {
+	font:
+		16px / 1.5 system-ui,
+		sans-serif;
+}
+
+button {
+	font: inherit;
 }
 
 h2,
@@ -32,18 +43,8 @@ label {
 	margin: 0.5em 0;
 }
 
-label input[type='checkbox'] {
+label input[type="checkbox"] {
 	margin-right: 0.5em;
-}
-
-input:not([type='checkbox']) {
-	font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, Courier, monospace;
-	font-size: 11px;
-}
-
-input:not([type='checkbox']):invalid {
-	color: var(--github-red);
-	border: 1px solid !important;
 }
 
 .hidden {
@@ -82,7 +83,7 @@ input:not([type='checkbox']):invalid {
 }
 
 #reload-repositories .loader::after {
-	content: ' ';
+	content: " ";
 	display: block;
 	width: 0.7em;
 	height: 0.7em;
