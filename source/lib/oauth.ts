@@ -46,7 +46,7 @@ async function post<T>(
 	return response.json() as Promise<T & { error?: string }>;
 }
 
-export async function requestDeviceCode(clientId: string, scope: string, signal?: AbortSignal) {
+export async function requestDeviceCode(clientId: string, signal?: AbortSignal) {
 	if (!clientId) {
 		throw new Error('Set GITHUB_OAUTH_APP_CLIENT_ID in .env, then rebuild the extension.');
 	}
@@ -55,7 +55,7 @@ export async function requestDeviceCode(clientId: string, scope: string, signal?
 		'https://github.com/login/device/code',
 		{
 			client_id: clientId,
-			scope,
+			scope: 'notifications',
 		},
 		signal,
 	);

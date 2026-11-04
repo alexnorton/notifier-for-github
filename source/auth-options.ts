@@ -9,7 +9,6 @@ export default async function initAuthentication(onChanged: () => Promise<void>)
 	const connectButton = element<HTMLButtonElement>('#connect-github');
 	const disconnectButton = element<HTMLButtonElement>('#disconnect-github');
 	const cancelButton = element<HTMLButtonElement>('#cancel-auth');
-	const privateRepos = element<HTMLInputElement>('#include-private-repos');
 	const authorization = element<HTMLElement>('#device-authorization');
 	let controller: AbortController | undefined;
 
@@ -18,13 +17,11 @@ export default async function initAuthentication(onChanged: () => Promise<void>)
 		status.textContent = auth ? `Connected as ${auth.login}.` : 'Not connected to GitHub.';
 		connectButton.textContent = auth ? 'Reconnect to GitHub' : 'Connect to GitHub';
 		disconnectButton.hidden = !auth;
-		privateRepos.checked = Boolean(auth?.scope.split(/[ ,]+/).includes('repo'));
 	}
 
 	function setBusy(busy: boolean) {
 		connectButton.disabled = busy;
 		disconnectButton.disabled = busy;
-		privateRepos.disabled = busy;
 		cancelButton.hidden = !busy;
 		if (!busy) {
 			authorization.hidden = true;
@@ -45,8 +42,7 @@ export default async function initAuthentication(onChanged: () => Promise<void>)
 				throw new Error('Allow access to github.com and api.github.com to connect.');
 			}
 
-			const scope = privateRepos.checked ? 'notifications repo' : 'notifications';
-			const device = await requestDeviceCode(clientId, scope, signal);
+			const device = await requestDeviceCode(clientId, signal);
 			element('#device-code').textContent = device.user_code;
 			authorization.hidden = false;
 			status.textContent = 'Waiting for you to authorize on GitHub…';

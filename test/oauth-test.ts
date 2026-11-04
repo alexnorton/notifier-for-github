@@ -9,7 +9,7 @@ const device = { device_code: 'device', user_code: 'ABCD-EFGH', interval: 5, exp
 
 test('request a device code with a public client ID and notifications scope, without a secret', async () => {
 	const fetch = fetchResponses(json(device));
-	assert.deepEqual(await requestDeviceCode('client', 'notifications'), device);
+	assert.deepEqual(await requestDeviceCode('client'), device);
 	const [url, options] = fetch.mock.calls[0].arguments;
 	assert.equal(url, 'https://github.com/login/device/code');
 	const params = options?.body as URLSearchParams;
@@ -20,21 +20,21 @@ test('request a device code with a public client ID and notifications scope, wit
 
 test('missing client ID is rejected before any request', async () => {
 	const fetch = fetchResponses();
-	await assert.rejects(requestDeviceCode('', 'notifications'), /GITHUB_OAUTH_APP_CLIENT_ID/);
+	await assert.rejects(requestDeviceCode(''), /GITHUB_OAUTH_APP_CLIENT_ID/);
 	assert.equal(fetch.mock.callCount(), 0);
 });
 
 for (const error of ['device_flow_disabled', 'incorrect_client_credentials']) {
 	test(`device-code error: ${error}`, async () => {
 		fetchResponses(json({ error }));
-		await assert.rejects(requestDeviceCode('client', 'notifications'));
+		await assert.rejects(requestDeviceCode('client'));
 	});
 }
 
 test('malformed device-code and HTTP failures are rejected', async () => {
 	fetchResponses(json({ device_code: 'only' }), json({}, {}, 500));
-	await assert.rejects(requestDeviceCode('client', 'notifications'), /invalid device/);
-	await assert.rejects(requestDeviceCode('client', 'notifications'), /Unable to contact/);
+	await assert.rejects(requestDeviceCode('client'), /invalid device/);
+	await assert.rejects(requestDeviceCode('client'), /Unable to contact/);
 });
 
 test('polling respects intervals and slow_down while awaiting promise continuations', async (t) => {
