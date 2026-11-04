@@ -1,6 +1,6 @@
 # Notifier for GitHub — Firefox OAuth fork
 
-A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindresorhus/notifier-for-github) using GitHub OAuth device flow instead of personal access tokens. Supports github.com on desktop Firefox 142 or newer, with unread counts, desktop notifications, and repository filtering.
+A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindresorhus/notifier-for-github) using GitHub OAuth device flow instead of personal access tokens. Supports github.com on desktop Firefox 142 or newer, with unread counts and optional desktop notifications. Toolbar and notification clicks open the GitHub inbox in a new tab.
 
 ## Setup
 
@@ -16,9 +16,9 @@ A personal fork of [sindresorhus/notifier-for-github](https://github.com/sindres
 4. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `distribution/manifest.json`.
 5. Open the extension's options, click **Connect to GitHub**, and follow the device-code instructions. Keep options open until connected.
 
-The default OAuth scope is `notifications`. Enable the optional `repo` scope and reconnect if you need private repository details or filtering. That scope grants broad repository access. Organization resources may require app approval and SSO.
+The extension requests only the `notifications` OAuth scope. Organization resources may require app approval and SSO. Previously granted `repo` access is not automatically revoked; revoke the app before reconnecting if you want to remove it.
 
-Credentials, preferences, and repository filters stay in local extension storage. **Disconnect** clears credentials and account caches; revoke the app in [GitHub settings](https://github.com/settings/applications) to remove its authorization. See [PRIVACY.md](PRIVACY.md).
+Credentials, preferences, and the polling timestamp stay in local extension storage. **Disconnect** clears credentials and account caches; revoke the app in [GitHub settings](https://github.com/settings/applications) to remove its authorization. See [PRIVACY.md](PRIVACY.md).
 
 ## Permanent installation
 

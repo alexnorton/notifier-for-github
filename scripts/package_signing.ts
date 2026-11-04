@@ -99,7 +99,7 @@ async function main() {
 			'Attach the matching source ZIP. Build instructions: REVIEW_BUILD.md.\n' +
 			'The included public OAuth client ID needs no secret. To test, use your\n' +
 			'own GitHub account with Connect to GitHub in the extension options.\n' +
-			'The default scope is notifications; repo access is optional.\n' +
+			'The extension requests only the notifications scope.\n' +
 			'See PRIVACY.md for authentication, GitHub requests, and local storage.\n',
 	);
 	const sums = [
