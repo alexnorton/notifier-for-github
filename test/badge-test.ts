@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { renderCount, renderError, renderWarning } from '../source/lib/badge.ts';
-import { getNotificationReasonText } from '../source/lib/defaults.ts';
+import { renderCount, renderError, renderOffline } from '../source/lib/badge.ts';
 import { extension } from './fixtures/browser.ts';
 
 for (const [count, text] of [
@@ -25,6 +24,11 @@ for (const [message, symbol, title] of [
 	['missing token', 'X', 'Connect to GitHub in the extension options'],
 	['reconnect', '?', 'Reconnect to GitHub in the extension options'],
 	['unknown', '?', 'Unknown error'],
+	['constructor', '?', 'Unknown error'],
+	['client error', '!', 'GitHub rejected the request; check the extension options'],
+	['server error', '?', 'GitHub having issues serving requests'],
+	['network error', '?', 'You have to be connected to the Internet'],
+	['parse error', '?', 'Unable to handle server response'],
 	[
 		'forbidden',
 		'?',
@@ -38,10 +42,13 @@ for (const [message, symbol, title] of [
 	});
 }
 
-test('offline warning and notification reasons remain readable', () => {
-	renderWarning('offline');
+test('offline badge preserves its title and color', () => {
+	renderOffline();
 	assert.deepEqual(extension.action.setBadgeText.mock.calls[0].arguments, [{ text: 'off' }]);
-	assert.equal(getNotificationReasonText('review_requested'), 'PR Review Requested');
-	assert.equal(getNotificationReasonText('unknown'), '');
-	assert.equal(getNotificationReasonText('constructor'), '');
+	assert.deepEqual(extension.action.setBadgeBackgroundColor.mock.calls[0].arguments, [
+		{ color: [245, 159, 0, 255] },
+	]);
+	assert.deepEqual(extension.action.setTitle.mock.calls[0].arguments, [
+		{ title: 'No Internet connection' },
+	]);
 });

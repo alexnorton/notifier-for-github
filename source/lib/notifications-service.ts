@@ -1,5 +1,4 @@
 import { getNotifications, getTabUrl } from './api.ts';
-import { getNotificationReasonText } from './defaults.ts';
 import delay from './delay.ts';
 
 export async function openNotification(id: string) {
@@ -16,7 +15,6 @@ export async function checkNotifications(lastModified: string) {
 				iconUrl: browser.runtime.getURL('icon-github.svg'),
 				type: 'basic',
 				message: notification.repository.full_name,
-				contextMessage: getNotificationReasonText(notification.reason),
 			});
 			// Firefox can drop notifications created in rapid succession.
 			await delay(50);

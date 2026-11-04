@@ -11,7 +11,6 @@ export interface GitHubNotification {
 	id: string;
 	subject: { title: string };
 	repository: { full_name: string };
-	reason: string;
 }
 
 export interface TokenResponse {

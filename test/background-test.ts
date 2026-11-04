@@ -87,7 +87,6 @@ test('desktop notifications are opt-in and repeated polling timestamps do not du
 				id: '1',
 				subject: { title: 'Update' },
 				repository: { full_name: 'owner/repo' },
-				reason: 'mention',
 			},
 		]),
 		json([], { 'Last-Modified': newer }),

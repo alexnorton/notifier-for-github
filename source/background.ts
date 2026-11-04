@@ -1,5 +1,5 @@
 import { getNotificationCount, getTabUrl } from './lib/api.ts';
-import { renderCount, renderError, renderWarning } from './lib/badge.ts';
+import { renderCount, renderError, renderOffline } from './lib/badge.ts';
 import localStore from './lib/local-store.ts';
 import { checkNotifications, openNotification } from './lib/notifications-service.ts';
 import optionsStorage from './options-storage.ts';
@@ -46,7 +46,7 @@ async function performUpdate() {
 		if (navigator.onLine) {
 			await updateNotificationCount();
 		} else {
-			renderWarning('offline');
+			renderOffline();
 			await scheduleNextAlarm();
 		}
 	} catch (error) {

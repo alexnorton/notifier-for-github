@@ -8,7 +8,6 @@ const notification: GitHubNotification = {
 	id: '1',
 	subject: { title: 'Review requested' },
 	repository: { full_name: 'owner/repo' },
-	reason: 'review_requested',
 };
 beforeEach(() => {
 	local.auth = { accessToken: 'oauth-token' };
@@ -22,7 +21,6 @@ test('desktop notifications include thread details and create no cached payloads
 		{
 			title: 'Review requested',
 			message: 'owner/repo',
-			contextMessage: 'PR Review Requested',
 			type: 'basic',
 			iconUrl: 'moz-extension://test/icon-github.svg',
 		},
