@@ -1,29 +1,17 @@
 export interface Options {
 	showDesktopNotif: boolean;
 	onlyParticipating: boolean;
-	reuseTabs: boolean;
-	updateCountOnNavigation: boolean;
-	filterNotifications: boolean;
 }
-
-export type Repositories = Record<string, Record<string, boolean>>;
 
 export interface User {
 	login: string;
 }
 
-export interface Repository {
-	full_name: string;
-	html_url: string;
-}
-
 export interface GitHubNotification {
 	id: string;
-	subject: { title: string; url: string | null; type: string };
-	repository: Repository;
+	subject: { title: string };
+	repository: { full_name: string };
 	reason: string;
-	updated_at: string;
-	last_read_at: string | null;
 }
 
 export interface TokenResponse {
@@ -39,6 +27,5 @@ export interface Authorization {
 	refreshToken?: string;
 	expiresAt?: number;
 	refreshExpiresAt?: number;
-	scope: string;
 	login: string;
 }

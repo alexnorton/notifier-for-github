@@ -1,137 +1,25 @@
-import optionsStorage from '../options-storage.ts';
-import repositoriesStorage from '../repositories-storage.ts';
-import type { GitHubNotification } from '../types.ts';
-import { parseFullName } from '../util.ts';
-import { getNotifications, getTabUrl, makeApiRequest } from './api.ts';
+import { getNotifications, getTabUrl } from './api.ts';
 import { getNotificationReasonText } from './defaults.ts';
 import delay from './delay.ts';
-import { githubOrigin } from './github.ts';
-import localStore from './local-store.ts';
-import { queryPermission } from './permissions-service.ts';
-import { openTab } from './tabs-service.ts';
 
-function getLastReadForNotification(notification: GitHubNotification) {
-	// Extract the specific fragment URL for a notification
-	// This allows you to directly jump to a specific comment as if you were using
-	// the notifications page
-	const lastReadTime = notification.last_read_at;
-	const lastRead = new Date(lastReadTime || notification.updated_at);
-
-	if (lastReadTime) {
-		lastRead.setSeconds(lastRead.getSeconds() + 1);
-	}
-
-	return lastRead.toISOString();
-}
-
-async function issueOrPRHandler(notification: GitHubNotification) {
-	const notificationUrl = notification.subject.url;
-
-	// Try to construct a URL object, if that fails, bail to open the notifications URL
-	const url = new URL(notificationUrl || '');
-
-	try {
-		// Try to get the latest comment that the user has not read
-		const lastRead = getLastReadForNotification(notification);
-		const { json: comments } = await makeApiRequest<{ html_url: string }[]>(
-			`${url.pathname}/comments`,
-			{
-				since: lastRead,
-				per_page: 1,
-			},
-		);
-
-		const comment = comments[0];
-		if (comment) {
-			return comment.html_url;
-		}
-
-		// If there are not comments or events, then just open the url
-		const { json: response } = await makeApiRequest<{ html_url: string; message?: string }>(
-			url.pathname,
-		);
-		const targetUrl = response.message === 'Not Found' ? await getTabUrl() : response.html_url;
-		return targetUrl;
-	} catch {
-		// If anything related to querying the API fails, extract the URL to issue/PR from the API url
-		const alterateURL = new URL(githubOrigin + url.pathname);
-
-		// Pathname is generally of the form `/repos/user/reponame/pulls/2294`
-		// we only need the last part of the path (adjusted for frontend use) #185
-		alterateURL.pathname = alterateURL.pathname.replace('/repos', '');
-		alterateURL.pathname = alterateURL.pathname.replace('/pulls/', '/pull/');
-
-		return alterateURL.href;
-	}
-}
-
-const notificationHandlers: Record<
-	string,
-	(notification: GitHubNotification) => string | Promise<string>
-> = {
-	Issue: issueOrPRHandler,
-	PullRequest: issueOrPRHandler,
-	RepositoryInvitation: (notification) => {
-		return `${notification.repository.html_url}/invitations`;
-	},
-};
-
-export async function openNotification(notificationId: string) {
-	const notification = await localStore.get<GitHubNotification>(notificationId);
-	await browser.notifications.clear(notificationId);
-	await localStore.remove(notificationId);
-
-	try {
-		if (!notification) return openTab(await getTabUrl());
-		const urlToOpen = await notificationHandlers[notification.subject.type](notification);
-		return openTab(urlToOpen);
-	} catch {
-		return openTab(await getTabUrl());
-	}
-}
-
-export function getNotificationObject(notificationInfo: GitHubNotification) {
-	return {
-		title: notificationInfo.subject.title,
-		iconUrl: browser.runtime.getURL('icon-github.svg'),
-		type: 'basic' as const,
-		message: notificationInfo.repository.full_name,
-		contextMessage: getNotificationReasonText(notificationInfo.reason),
-	};
-}
-
-export async function showNotifications(notifications: GitHubNotification[]) {
-	const permissionGranted = await queryPermission('notifications');
-	if (!permissionGranted) {
-		return;
-	}
-
-	for (const notification of notifications) {
-		const notificationId = `github-notifier-${notification.id}`;
-		const notificationObject = getNotificationObject(notification);
-
-		await browser.notifications.create(notificationId, notificationObject);
-		await localStore.set(notificationId, notification);
-
-		await delay(50);
-	}
+export async function openNotification(id: string) {
+	await browser.notifications.clear(id);
+	return browser.tabs.create({ url: await getTabUrl() });
 }
 
 export async function checkNotifications(lastModified: string) {
 	try {
-		let notifications = await getNotifications(lastModified);
-		const { showDesktopNotif, filterNotifications } = await optionsStorage.getAll();
-
-		if (filterNotifications) {
-			const repositories = await repositoriesStorage.getAll();
-			notifications = notifications.filter(({ repository: { full_name } }) => {
-				const { owner, repository } = parseFullName(full_name);
-				return Boolean(repositories[owner]?.[repository]);
+		if (!(await browser.permissions.contains({ permissions: ['notifications'] }))) return;
+		for (const notification of await getNotifications(lastModified)) {
+			await browser.notifications.create(`github-notifier-${notification.id}`, {
+				title: notification.subject.title,
+				iconUrl: browser.runtime.getURL('icon-github.svg'),
+				type: 'basic',
+				message: notification.repository.full_name,
+				contextMessage: getNotificationReasonText(notification.reason),
 			});
-		}
-
-		if (showDesktopNotif) {
-			await showNotifications(notifications);
+			// Firefox can drop notifications created in rapid succession.
+			await delay(50);
 		}
 	} catch (error) {
 		console.error(error);

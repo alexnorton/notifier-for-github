@@ -53,3 +53,49 @@ test('offline polling shows a warning and schedules a retry without fetching', a
 		{ delayInMinutes: 1 },
 	]);
 });
+
+for (const onlyParticipating of [false, true]) {
+	test(`toolbar and desktop notification clicks open the selected inbox: participating=${onlyParticipating}`, async () => {
+		local.options = { onlyParticipating };
+		const fetch = fetchResponses();
+		await extension.action.onClicked.emit();
+		await extension.notifications.onClicked.emit('github-notifier-1');
+		assert.deepEqual(
+			extension.tabs.create.mock.calls.map((call) => call.arguments[0].url),
+			[
+				`https://github.com/notifications${onlyParticipating ? '/participating' : ''}`,
+				`https://github.com/notifications${onlyParticipating ? '/participating' : ''}`,
+			],
+		);
+		assert.equal(fetch.mock.callCount(), 0);
+	});
+}
+
+test('desktop notifications are opt-in and repeated polling timestamps do not duplicate them', async () => {
+	const lastModified = 'Thu, 01 Jan 2026 00:00:00 GMT';
+	const fetch = fetchResponses(json([], { 'Last-Modified': lastModified }));
+	await extension.runtime.onMessage.emit({ action: 'update' });
+	assert.equal(fetch.mock.callCount(), 1);
+	assert.equal(extension.notifications.create.mock.callCount(), 0);
+
+	local.options = { showDesktopNotif: true };
+	const newer = 'Fri, 02 Jan 2026 00:00:00 GMT';
+	const updates = fetchResponses(
+		json([], { 'Last-Modified': newer }),
+		json([
+			{
+				id: '1',
+				subject: { title: 'Update' },
+				repository: { full_name: 'owner/repo' },
+				reason: 'mention',
+			},
+		]),
+		json([], { 'Last-Modified': newer }),
+	);
+	await extension.runtime.onMessage.emit({ action: 'update' });
+	await extension.alarms.onAlarm.emit({ name: 'update' });
+	assert.equal(updates.mock.callCount(), 3);
+	assert.equal(extension.notifications.create.mock.callCount(), 1);
+	assert.equal(local['github-notifier-1'], undefined);
+	assert.equal(local.lastModified, newer);
+});

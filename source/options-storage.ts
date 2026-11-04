@@ -1,10 +1,19 @@
-import { settingsStore } from './lib/settings-store.ts';
+import localStore from './lib/local-store.ts';
 import type { Options } from './types.ts';
 
-export default settingsStore<Options>('options', {
-	showDesktopNotif: false,
-	onlyParticipating: false,
-	reuseTabs: false,
-	updateCountOnNavigation: false,
-	filterNotifications: false,
-});
+async function getAll(): Promise<Options> {
+	const stored = await localStore.get<Partial<Options>>('options');
+	return {
+		showDesktopNotif: stored?.showDesktopNotif ?? false,
+		onlyParticipating: stored?.onlyParticipating ?? false,
+	};
+}
+
+export default {
+	getAll,
+	set(value: Partial<Options>) {
+		return navigator.locks.request('settings-options', async () =>
+			localStore.set('options', { ...(await getAll()), ...value }),
+		);
+	},
+};

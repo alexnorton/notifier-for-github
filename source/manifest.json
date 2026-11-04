@@ -20,7 +20,7 @@
 	},
 	"permissions": ["alarms", "storage"],
 	"host_permissions": ["https://github.com/*", "https://api.github.com/*"],
-	"optional_permissions": ["tabs", "notifications"],
+	"optional_permissions": ["notifications"],
 	"background": {
 		"scripts": ["background.js"]
 	},

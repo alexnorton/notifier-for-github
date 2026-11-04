@@ -1,6 +1,5 @@
 import optionsStorage from '../options-storage.ts';
 import type { GitHubNotification } from '../types.ts';
-import { parseLinkHeader } from '../util.ts';
 import { getAccessToken } from './auth.ts';
 import { githubApiOrigin, githubOrigin } from './github.ts';
 
@@ -129,4 +128,18 @@ export async function getNotificationCount() {
 		interval,
 		lastModified,
 	};
+}
+
+function parseLinkHeader(header: string | null) {
+	const links: Record<string, string> = {};
+	for (const part of (header || '').split(',')) {
+		const [sectionUrl = '', sectionName = ''] = part.split(';');
+		const url = sectionUrl.replace(/<(.+)>/, '$1').trim();
+		const name = sectionName.replace(/rel="(.+)"/, '$1').trim();
+		if (name && url) {
+			links[name] = url;
+		}
+	}
+
+	return links;
 }

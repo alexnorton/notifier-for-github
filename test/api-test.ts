@@ -2,8 +2,6 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as api from '../source/lib/api.ts';
 import { githubApiOrigin, githubOrigin } from '../source/lib/github.ts';
-import { getRepositories, listRepositories } from '../source/lib/repositories-service.ts';
-import repositories from '../source/repositories-storage.ts';
 import { fetchResponses, json, local } from './fixtures/browser.ts';
 
 beforeEach(() => {
@@ -93,27 +91,4 @@ test('notification list follows pages and preserves participation/since filters'
 	assert.equal(url.searchParams.get('page'), '2');
 	assert.equal(url.searchParams.get('participating'), 'true');
 	assert.equal(url.searchParams.get('since'), 'yesterday');
-});
-
-test('repository pagination and tree refresh retain saved selections', async () => {
-	const list = [{ full_name: 'octocat/one' }, { full_name: 'another/two' }];
-	fetchResponses(
-		json([list[0]], { Link: '<https://api.github.com/user/subscriptions?page=2>; rel="next"' }),
-		json([list[1]]),
-	);
-	assert.deepEqual(await getRepositories(), list);
-	await repositories.setAll({ octocat: { one: true } });
-	fetchResponses(json(list));
-	assert.deepEqual(await listRepositories(true), {
-		octocat: { one: true },
-		another: { two: false },
-	});
-	const fetch = fetchResponses();
-	assert.deepEqual(await listRepositories(), { octocat: { one: true }, another: { two: false } });
-	assert.equal(fetch.mock.callCount(), 0);
-});
-
-test('repository fetch errors are asserted rather than swallowed', async () => {
-	fetchResponses(json({}, {}, 403));
-	await assert.rejects(listRepositories(true), /forbidden/);
 });

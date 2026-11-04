@@ -52,10 +52,7 @@ export const extension = {
 		onStartup: event(),
 	},
 	tabs: {
-		query: mock.fn(async (_query: unknown): Promise<browser.tabs.Tab[]> => []),
 		create: mock.fn(async (options: { url: string }) => ({ id: 1, ...options })),
-		update: mock.fn(async (id: number, options: unknown) => ({ id, ...(options as object) })),
-		onUpdated: event(),
 	},
 	notifications: {
 		create: mock.fn(async (id: string, _options: unknown) => id),
@@ -95,7 +92,6 @@ beforeEach(() => {
 	for (const key of Object.keys(local)) delete local[key];
 	permissions.clear();
 	permissions.add('notifications');
-	permissions.add('tabs');
 });
 afterEach(() => {
 	mock.restoreAll();

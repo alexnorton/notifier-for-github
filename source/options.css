@@ -1,7 +1,3 @@
-:root {
-	--github-red: #cb2431;
-}
-
 html {
 	max-width: 700px;
 	margin: auto;
@@ -45,61 +41,4 @@ label {
 
 label input[type="checkbox"] {
 	margin-right: 0.5em;
-}
-
-.hidden {
-	display: none;
-}
-
-#error-message {
-	color: var(--github-red);
-}
-
-#repositories-form {
-	margin: 0.5em 0 0 1.75em;
-}
-
-.repo-wrapper,
-.repo-wrapper ul {
-	margin: 0.25em 0 0.5em;
-}
-
-.repo-wrapper ul,
-.repo-wrapper ul > li {
-	list-style-type: none;
-}
-
-.repo-wrapper label {
-	display: inline-block;
-	width: auto;
-	margin: 0;
-	margin-bottom: 0.25rem;
-}
-
-#reload-repositories .loader {
-	display: none;
-	width: 0.8em;
-	height: 0.8em;
-}
-
-#reload-repositories .loader::after {
-	content: " ";
-	display: block;
-	width: 0.7em;
-	height: 0.7em;
-	margin: 0 0.1em;
-	border-radius: 50%;
-	border: 2px solid var(--github-red);
-	border-color: var(--github-red) transparent;
-	animation: spin 1.2s linear infinite;
-}
-
-#reload-repositories.loading > .loader {
-	display: inline-block;
-}
-
-@keyframes spin {
-	to {
-		transform: rotate(360deg);
-	}
 }

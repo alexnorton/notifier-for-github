@@ -17,25 +17,16 @@ function credentialsFromResponse(data: TokenResponse): Omit<Authorization, 'logi
 		refreshExpiresAt: data.refresh_token_expires_in
 			? Date.now() + data.refresh_token_expires_in * 1000
 			: undefined,
-		scope: data.scope || '',
 	};
 }
 
 async function clearAccountData() {
 	const stored = await browser.storage.local.get(null);
-	const keys = Object.keys(stored).filter(
-		(key) =>
-			['auth', 'user', 'lastModified', 'repositories'].includes(key) ||
-			key.startsWith('github-notifier-'),
-	);
+	const keys = Object.keys(stored).filter((key) => key !== 'options');
 	await browser.storage.local.remove(keys);
 	if (await browser.permissions.contains({ permissions: ['notifications'] })) {
 		const notifications = await browser.notifications.getAll();
-		await Promise.all(
-			Object.keys(notifications)
-				.filter((id) => id.startsWith('github-notifier-'))
-				.map((id) => browser.notifications.clear(id)),
-		);
+		await Promise.all(Object.keys(notifications).map((id) => browser.notifications.clear(id)));
 	}
 }
 
@@ -101,7 +92,6 @@ export async function getAccessToken() {
 		const next = {
 			...credentialsFromResponse(data),
 			login: auth.login,
-			scope: data.scope || auth.scope,
 		};
 		await localStore.set('auth', next);
 		return next.accessToken;

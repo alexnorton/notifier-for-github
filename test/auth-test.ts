@@ -26,7 +26,6 @@ test('concurrent expired-token requests refresh once and persist rotated local c
 		refreshToken: 'refresh',
 		expiresAt: 1,
 		login: 'octocat',
-		scope: 'notifications',
 	};
 	const fetch = fetchResponses(
 		json({ access_token: 'new', refresh_token: 'rotated', expires_in: 28800 }),
@@ -47,21 +46,15 @@ for (const refresh of [{}, { refreshToken: 'expired', refreshExpiresAt: 1 }]) {
 
 test('sign-in verifies identity and notification access before saving and clears previous account caches', async () => {
 	Object.assign(local, {
-		user: {},
 		lastModified: 'yesterday',
-		'github-notifier-1': {},
 		options: { onlyParticipating: true },
 	});
-	local.repositories = { old: { repo: true } };
 	const fetch = fetchResponses(json({ login: 'octocat' }), json([]));
 	await saveAuthorization({ access_token: 'oauth-token', scope: 'notifications' });
 	assert.equal(auth().login, 'octocat');
 	assert.equal(auth().accessToken, 'oauth-token');
-	assert.equal(local.user, undefined);
 	assert.equal(local.lastModified, undefined);
-	assert.equal(local['github-notifier-1'], undefined);
 	assert.deepEqual(local.options, { onlyParticipating: true });
-	assert.equal(local.repositories, undefined);
 	assert.equal(fetch.mock.calls[1].arguments[0], 'https://api.github.com/notifications?per_page=1');
 });
 
@@ -115,17 +108,17 @@ test('disconnect removes account data and displayed notifications, preserving pr
 		options: { onlyParticipating: true },
 		'github-notifier-1': {},
 	});
-	local.repositories = {};
 	local.options = { onlyParticipating: true };
 	t.mock.method(extension.notifications, 'getAll', async () => ({
 		'github-notifier-1': {},
-		unrelated: {},
+		'github-notifier-2': {},
 	}));
 	await disconnect();
 	assert.deepEqual(local, {
 		options: { onlyParticipating: true },
 	});
-	assert.deepEqual(extension.notifications.clear.mock.calls.at(-1)?.arguments, [
-		'github-notifier-1',
-	]);
+	assert.deepEqual(
+		extension.notifications.clear.mock.calls.map((call) => call.arguments[0]),
+		['github-notifier-1', 'github-notifier-2'],
+	);
 });
