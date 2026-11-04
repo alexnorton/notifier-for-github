@@ -1,4 +1,4 @@
-import { getGitHubOrigin } from './lib/api.ts';
+import { githubOrigin } from './lib/github.ts';
 
 export function parseFullName(fullName: string) {
 	const [owner = '', ...parts] = fullName.split('/');
@@ -6,10 +6,10 @@ export function parseFullName(fullName: string) {
 	return { owner, repository };
 }
 
-export async function isNotificationTargetPage(url: string) {
+export function isNotificationTargetPage(url: string) {
 	const urlObject = new URL(url);
 
-	if (urlObject.origin !== (await getGitHubOrigin())) {
+	if (urlObject.origin !== githubOrigin) {
 		return false;
 	}
 

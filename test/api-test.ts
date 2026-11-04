@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as api from '../source/lib/api.ts';
+import { githubApiOrigin, githubOrigin } from '../source/lib/github.ts';
 import { getRepositories, listRepositories } from '../source/lib/repositories-service.ts';
 import repositories from '../source/repositories-storage.ts';
 import { fetchResponses, json, local } from './fixtures/browser.ts';
@@ -11,8 +12,8 @@ beforeEach(() => {
 
 test('fixed public GitHub endpoints and participating notification URLs', async () => {
 	local.options = { rootUrl: 'https://enterprise.example' };
-	assert.equal(await api.getApiUrl(), 'https://api.github.com');
-	assert.equal(await api.getGitHubOrigin(), 'https://github.com');
+	assert.equal(githubApiOrigin, 'https://api.github.com');
+	assert.equal(githubOrigin, 'https://github.com');
 	assert.equal(await api.getTabUrl(), 'https://github.com/notifications');
 	local.options = { onlyParticipating: true };
 	assert.equal(await api.getTabUrl(), 'https://github.com/notifications/participating');
@@ -87,10 +88,7 @@ test('notification list follows pages and preserves participation/since filters'
 		}),
 		json([{ id: '2' }]),
 	);
-	assert.deepEqual(await api.getNotifications({ lastModified: 'yesterday' }), [
-		{ id: '1' },
-		{ id: '2' },
-	]);
+	assert.deepEqual(await api.getNotifications('yesterday'), [{ id: '1' }, { id: '2' }]);
 	const url = new URL(String(fetch.mock.calls[1].arguments[0]));
 	assert.equal(url.searchParams.get('page'), '2');
 	assert.equal(url.searchParams.get('participating'), 'true');

@@ -2,9 +2,10 @@ import optionsStorage from '../options-storage.ts';
 import repositoriesStorage from '../repositories-storage.ts';
 import type { GitHubNotification } from '../types.ts';
 import { parseFullName } from '../util.ts';
-import { getGitHubOrigin, getNotifications, getTabUrl, makeApiRequest } from './api.ts';
+import { getNotifications, getTabUrl, makeApiRequest } from './api.ts';
 import { getNotificationReasonText } from './defaults.ts';
 import delay from './delay.ts';
+import { githubOrigin } from './github.ts';
 import localStore from './local-store.ts';
 import { queryPermission } from './permissions-service.ts';
 import { openTab } from './tabs-service.ts';
@@ -53,7 +54,7 @@ async function issueOrPRHandler(notification: GitHubNotification) {
 		return targetUrl;
 	} catch {
 		// If anything related to querying the API fails, extract the URL to issue/PR from the API url
-		const alterateURL = new URL((await getGitHubOrigin()) + url.pathname);
+		const alterateURL = new URL(githubOrigin + url.pathname);
 
 		// Pathname is generally of the form `/repos/user/reponame/pulls/2294`
 		// we only need the last part of the path (adjusted for frontend use) #185
@@ -75,14 +76,10 @@ const notificationHandlers: Record<
 	},
 };
 
-export async function closeNotification(notificationId: string) {
-	return browser.notifications.clear(notificationId);
-}
-
 export async function openNotification(notificationId: string) {
 	const notification = await localStore.get<GitHubNotification>(notificationId);
-	await closeNotification(notificationId);
-	await removeNotification(notificationId);
+	await browser.notifications.clear(notificationId);
+	await localStore.remove(notificationId);
 
 	try {
 		if (!notification) return openTab(await getTabUrl());
@@ -91,10 +88,6 @@ export async function openNotification(notificationId: string) {
 	} catch {
 		return openTab(await getTabUrl());
 	}
-}
-
-export async function removeNotification(notificationId: string) {
-	return localStore.remove(notificationId);
 }
 
 export function getNotificationObject(notificationInfo: GitHubNotification) {
@@ -126,7 +119,7 @@ export async function showNotifications(notifications: GitHubNotification[]) {
 
 export async function checkNotifications(lastModified: string) {
 	try {
-		let notifications = await getNotifications({ lastModified });
+		let notifications = await getNotifications(lastModified);
 		const { showDesktopNotif, filterNotifications } = await optionsStorage.getAll();
 
 		if (filterNotifications) {

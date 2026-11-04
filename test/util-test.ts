@@ -28,14 +28,14 @@ for (const [path, matches] of [
 	['/notifications/read', false],
 	['/owner/repo/commits', false],
 ] as const) {
-	test(`navigation match: ${path}`, async () => {
-		assert.equal(await isNotificationTargetPage(`https://github.com${path}`), matches);
+	test(`navigation match: ${path}`, () => {
+		assert.equal(isNotificationTargetPage(`https://github.com${path}`), matches);
 	});
 }
 
-test('navigation matching excludes other origins and rejects malformed URLs', async () => {
-	assert.equal(await isNotificationTargetPage('https://other.example/notifications'), false);
-	await assert.rejects(isNotificationTargetPage(''));
+test('navigation matching excludes other origins and rejects malformed URLs', () => {
+	assert.equal(isNotificationTargetPage('https://other.example/notifications'), false);
+	assert.throws(() => isNotificationTargetPage(''));
 });
 
 for (const [count, text] of [

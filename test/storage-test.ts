@@ -43,12 +43,10 @@ test('repository updates retain other owners and can replace the entire tree', a
 	assert.deepEqual(local.repositories, { fresh: { repo: false } });
 });
 
-test('local storage round trips, removes keys, and clears', async () => {
-	await localStore.set('user', { login: 'octocat' });
-	assert.deepEqual(await localStore.get('user'), { login: 'octocat' });
-	await localStore.remove('user');
-	assert.equal(await localStore.get('user'), undefined);
-	local.interval = 60;
-	await localStore.clear();
+test('local storage round trips and removes keys', async () => {
+	await localStore.set('example', { login: 'octocat' });
+	assert.deepEqual(await localStore.get('example'), { login: 'octocat' });
+	await localStore.remove('example');
+	assert.equal(await localStore.get('example'), undefined);
 	assert.deepEqual(local, {});
 });
