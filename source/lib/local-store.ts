@@ -7,10 +7,6 @@ const localStore = {
 	async set(key: string, value: unknown) {
 		return browser.storage.local.set({ [key]: value });
 	},
-
-	async remove(key: string) {
-		return browser.storage.local.remove(key);
-	},
 };
 
 export default localStore;

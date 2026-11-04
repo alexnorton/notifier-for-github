@@ -17,22 +17,29 @@ test('fixed public GitHub endpoints and participating notification URLs', async 
 	assert.equal(await api.getTabUrl(), 'https://github.com/notifications/participating');
 });
 
-test('API requests use locally stored OAuth tokens and serialize parameters', async () => {
-	const fetch = fetchResponses(json({ ok: true }));
-	assert.deepEqual((await api.makeApiRequest('/resource', { page: 2, participating: true })).json, {
-		ok: true,
-	});
+test('notification requests use local OAuth tokens and serialize filters', async () => {
+	local.options = { onlyParticipating: true };
+	const fetch = fetchResponses(json([{ id: '1' }]));
+	const since = '2026-01-02T00:00:00Z';
+	assert.deepEqual(await api.getNotifications(since), [{ id: '1' }]);
 	const [url, options] = fetch.mock.calls[0].arguments;
-	assert.equal(url, 'https://api.github.com/resource?page=2&participating=true');
+	const parsed = new URL(String(url));
+	assert.equal(parsed.origin + parsed.pathname, 'https://api.github.com/notifications');
+	assert.deepEqual(Object.fromEntries(parsed.searchParams), {
+		page: '1',
+		per_page: '50',
+		participating: 'true',
+		since,
+	});
 	assert.ok(options);
 	assert.equal(new Headers(options.headers).get('Authorization'), 'Bearer oauth-token');
-	assert.ok(options?.signal);
+	assert.ok(options.signal);
 });
 
 test('missing credentials fail before a network request', async () => {
 	delete local.auth;
 	const fetch = fetchResponses();
-	await assert.rejects(api.makeApiRequest('/notifications'), /missing token/);
+	await assert.rejects(api.getNotifications(), /missing token/);
 	assert.equal(fetch.mock.callCount(), 0);
 });
 
@@ -44,18 +51,18 @@ for (const [status, error] of [
 ] as const) {
 	test(`HTTP ${status} reports ${error}`, async () => {
 		fetchResponses(json({}, {}, status));
-		await assert.rejects(api.makeApiRequest('/notifications'), new RegExp(error));
+		await assert.rejects(api.getNotifications(), new RegExp(error));
 	});
 }
 
 test('invalid JSON and network errors have distinct messages', async (t) => {
 	t.mock.method(console, 'error', () => {});
 	fetchResponses(new Response('invalid'));
-	await assert.rejects(api.makeApiRequest('/notifications'), /parse error/);
+	await assert.rejects(api.getNotifications(), /parse error/);
 	t.mock.method(globalThis, 'fetch', async () => {
 		throw new Error('offline');
 	});
-	await assert.rejects(api.makeApiRequest('/notifications'), /network error/);
+	await assert.rejects(api.getNotifications(), /network error/);
 });
 
 for (const [body, link, count] of [

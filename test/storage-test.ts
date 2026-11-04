@@ -27,10 +27,7 @@ test('concurrent updates retain both changes and store plain local objects', asy
 	assert.deepEqual(local.auth, { accessToken: 'existing-token' });
 });
 
-test('local storage round trips and removes keys', async () => {
+test('local storage round trips values', async () => {
 	await localStore.set('example', { login: 'octocat' });
 	assert.deepEqual(await localStore.get('example'), { login: 'octocat' });
-	await localStore.remove('example');
-	assert.equal(await localStore.get('example'), undefined);
-	assert.deepEqual(local, {});
 });

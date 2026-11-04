@@ -3,12 +3,6 @@ import type { GitHubNotification } from '../types.ts';
 import { getAccessToken } from './auth.ts';
 import { githubApiOrigin, githubOrigin } from './github.ts';
 
-interface NotificationQuery {
-	page?: number;
-	maxItems?: number;
-	lastModified?: string;
-}
-
 export async function getTabUrl() {
 	const { onlyParticipating } = await optionsStorage.getAll();
 	const useParticipating = onlyParticipating ? '/participating' : '';
@@ -16,13 +10,13 @@ export async function getTabUrl() {
 	return `${githubOrigin}/notifications${useParticipating}`;
 }
 
-export async function makeApiRequest<T>(
-	endpoint: string,
-	parameters?: Record<string, string | number | boolean>,
-): Promise<{ headers: Headers; json: T }> {
-	const url = new URL(githubApiOrigin + endpoint);
-	for (const [key, value] of Object.entries(parameters || {}))
-		url.searchParams.set(key, String(value));
+async function getNotificationResponse({ page = 1, maxItems = 50, lastModified = '' } = {}) {
+	const { onlyParticipating } = await optionsStorage.getAll();
+	const url = new URL('/notifications', githubApiOrigin);
+	url.searchParams.set('page', String(page));
+	url.searchParams.set('per_page', String(maxItems));
+	if (onlyParticipating) url.searchParams.set('participating', 'true');
+	if (lastModified) url.searchParams.set('since', lastModified);
 	const token = await getAccessToken();
 	let response: Response;
 	try {
@@ -54,7 +48,7 @@ export async function makeApiRequest<T>(
 	}
 
 	try {
-		const json = (await response.json()) as T;
+		const json = (await response.json()) as GitHubNotification[];
 		return {
 			headers,
 			json,
@@ -62,28 +56,6 @@ export async function makeApiRequest<T>(
 	} catch {
 		throw new Error('parse error');
 	}
-}
-
-async function getNotificationResponse({
-	page = 1,
-	maxItems = 50,
-	lastModified = '',
-}: NotificationQuery = {}) {
-	const { onlyParticipating } = await optionsStorage.getAll();
-	const parameters: Record<string, string | number | boolean> = {
-		page,
-		per_page: maxItems,
-	};
-
-	if (onlyParticipating) {
-		parameters.participating = onlyParticipating;
-	}
-
-	if (lastModified) {
-		parameters.since = lastModified;
-	}
-
-	return makeApiRequest<GitHubNotification[]>('/notifications', parameters);
 }
 
 export async function getNotifications(lastModified = '') {
@@ -106,22 +78,9 @@ export async function getNotificationCount() {
 
 	const interval = Number(headers.get('X-Poll-Interval'));
 	const lastModified = new Date(headers.get('Last-Modified') || 0).toUTCString();
-	const linkHeader = headers.get('Link');
-
-	if (linkHeader === null) {
-		return {
-			count: notifications.length,
-			interval,
-			lastModified,
-		};
-	}
-
-	const { last } = parseLinkHeader(linkHeader);
-	const { searchParams } = new URL(last || `${githubApiOrigin}/notifications?page=1`);
-
-	// We get notification count by asking the API to give us only one notification
-	// for each page, then the last page number gives us the count
-	const count = Number(searchParams.get('page'));
+	const { last } = parseLinkHeader(headers.get('Link'));
+	// With one notification per page, the last page number is the total count.
+	const count = last ? Number(new URL(last).searchParams.get('page')) : notifications.length;
 
 	return {
 		count,
