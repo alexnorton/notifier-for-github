@@ -1,8 +1,9 @@
 import { element } from './lib/dom.ts';
+import localStore from './lib/local-store.ts';
 import { listRepositories } from './lib/repositories-service.ts';
-import { getUser } from './lib/user-service.ts';
 import optionsStorage from './options-storage.ts';
 import repositoriesStorage from './repositories-storage.ts';
+import type { Authorization } from './types.ts';
 
 const form = element<HTMLFormElement>('#repositories-form');
 const button = element<HTMLElement>('#reload-repositories');
@@ -22,7 +23,7 @@ export default async function init(update = false) {
 	errorMessage.classList.add('hidden');
 	try {
 		const tree = await listRepositories(update);
-		const { login } = await getUser(update);
+		const login = (await localStore.get<Authorization>('auth'))?.login;
 		wrapper.replaceChildren();
 		for (const owner of Object.keys(tree).sort((a, b) =>
 			a === login ? -1 : b === login ? 1 : a.localeCompare(b),

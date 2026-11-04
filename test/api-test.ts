@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import * as api from '../source/lib/api.ts';
 import { getRepositories, listRepositories } from '../source/lib/repositories-service.ts';
-import { getUser } from '../source/lib/user-service.ts';
 import repositories from '../source/repositories-storage.ts';
 import { fetchResponses, json, local } from './fixtures/browser.ts';
 
@@ -119,12 +118,4 @@ test('repository pagination and tree refresh retain saved selections', async () 
 test('repository fetch errors are asserted rather than swallowed', async () => {
 	fetchResponses(json({}, {}, 403));
 	await assert.rejects(listRepositories(true), /forbidden/);
-});
-
-test('user identity is cached and explicitly refreshed', async () => {
-	const fetch = fetchResponses(json({ login: 'octocat' }), json({ login: 'another' }));
-	assert.deepEqual(await getUser(), { login: 'octocat' });
-	assert.deepEqual(await getUser(), { login: 'octocat' });
-	assert.equal(fetch.mock.callCount(), 1);
-	assert.deepEqual(await getUser(true), { login: 'another' });
 });
