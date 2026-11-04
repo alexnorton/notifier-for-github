@@ -8,15 +8,8 @@ import optionsStorage from './options-storage.ts';
 import { isNotificationTargetPage } from './util.ts';
 
 async function scheduleNextAlarm(interval = 60) {
-	const intervalSetting = (await localStore.get<number>('interval')) || 60;
-	const intervalValue = interval || 60;
-
-	if (intervalSetting !== intervalValue) {
-		localStore.set('interval', intervalValue);
-	}
-
-	// Delay less than 1 minute will cause a warning
-	const delayInMinutes = Math.max(Math.ceil(intervalValue / 60), 1);
+	// Firefox alarms have a minimum one-minute delay.
+	const delayInMinutes = Math.max(Math.ceil((interval || 60) / 60), 1);
 
 	await browser.alarms.clear('update');
 	await browser.alarms.create('update', { delayInMinutes });
@@ -37,40 +30,31 @@ async function handleLastModified(newLastModified: string) {
 }
 
 async function updateNotificationCount() {
-	const response = await getNotificationCount();
-	const { count, interval, lastModified } = response;
+	const { count, interval, lastModified } = await getNotificationCount();
 
 	renderCount(count);
 	await scheduleNextAlarm(interval);
 	await handleLastModified(lastModified);
 }
 
-function handleError(error: unknown) {
-	scheduleNextAlarm();
-	renderError(error);
-}
-
-function handleOfflineStatus() {
-	scheduleNextAlarm();
-	renderWarning('offline');
-}
-
 let pendingUpdate = Promise.resolve();
 
 function update() {
-	pendingUpdate = pendingUpdate.then(performUpdate).catch(handleError);
+	pendingUpdate = pendingUpdate.then(performUpdate);
 	return pendingUpdate;
 }
 
 async function performUpdate() {
-	if (navigator.onLine) {
-		try {
+	try {
+		if (navigator.onLine) {
 			await updateNotificationCount();
-		} catch (error) {
-			handleError(error);
+		} else {
+			renderWarning('offline');
+			await scheduleNextAlarm();
 		}
-	} else {
-		handleOfflineStatus();
+	} catch (error) {
+		renderError(error);
+		await scheduleNextAlarm();
 	}
 }
 
@@ -103,7 +87,7 @@ async function onTabUpdated(
 		return;
 	}
 
-	if (await isNotificationTargetPage(tab.url)) {
+	if (isNotificationTargetPage(tab.url)) {
 		await delay(1000);
 		await update();
 	}

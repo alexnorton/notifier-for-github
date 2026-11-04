@@ -50,7 +50,7 @@ test('sign-in verifies identity and notification access before saving and clears
 		user: {},
 		lastModified: 'yesterday',
 		'github-notifier-1': {},
-		interval: 60,
+		options: { onlyParticipating: true },
 	});
 	local.repositories = { old: { repo: true } };
 	const fetch = fetchResponses(json({ login: 'octocat' }), json([]));
@@ -60,7 +60,7 @@ test('sign-in verifies identity and notification access before saving and clears
 	assert.equal(local.user, undefined);
 	assert.equal(local.lastModified, undefined);
 	assert.equal(local['github-notifier-1'], undefined);
-	assert.equal(local.interval, 60);
+	assert.deepEqual(local.options, { onlyParticipating: true });
 	assert.equal(local.repositories, undefined);
 	assert.equal(fetch.mock.calls[1].arguments[0], 'https://api.github.com/notifications?per_page=1');
 });
@@ -112,7 +112,7 @@ test('disconnect removes account data and displayed notifications, preserving pr
 		auth: { accessToken: 'oauth-token' },
 		user: {},
 		lastModified: 'yesterday',
-		interval: 60,
+		options: { onlyParticipating: true },
 		'github-notifier-1': {},
 	});
 	local.repositories = {};
@@ -122,7 +122,9 @@ test('disconnect removes account data and displayed notifications, preserving pr
 		unrelated: {},
 	}));
 	await disconnect();
-	assert.deepEqual(local, { interval: 60, options: { onlyParticipating: true } });
+	assert.deepEqual(local, {
+		options: { onlyParticipating: true },
+	});
 	assert.deepEqual(extension.notifications.clear.mock.calls.at(-1)?.arguments, [
 		'github-notifier-1',
 	]);
