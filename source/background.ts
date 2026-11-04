@@ -1,7 +1,7 @@
-import { getNotificationCount, getTabUrl } from './lib/api.ts';
+import { getNotificationCount } from './lib/api.ts';
 import { renderCount, renderError, renderOffline } from './lib/badge.ts';
 import localStore from './lib/local-store.ts';
-import { checkNotifications, openNotification } from './lib/notifications-service.ts';
+import { checkNotifications, openInbox, openNotification } from './lib/notifications-service.ts';
 import optionsStorage from './options-storage.ts';
 
 async function scheduleNextAlarm(interval = 60) {
@@ -10,28 +10,6 @@ async function scheduleNextAlarm(interval = 60) {
 
 	await browser.alarms.clear('update');
 	await browser.alarms.create('update', { delayInMinutes });
-}
-
-async function handleLastModified(newLastModified: string) {
-	const lastModified = (await localStore.get<string>('lastModified')) || new Date(0).toUTCString();
-
-	// Something has changed since we last accessed, display any new notifications
-	if (newLastModified !== lastModified) {
-		const { showDesktopNotif } = await optionsStorage.getAll();
-		if (showDesktopNotif) {
-			await checkNotifications(lastModified);
-		}
-
-		await localStore.set('lastModified', newLastModified);
-	}
-}
-
-async function updateNotificationCount() {
-	const { count, interval, lastModified } = await getNotificationCount();
-
-	renderCount(count);
-	await scheduleNextAlarm(interval);
-	await handleLastModified(lastModified);
 }
 
 let pendingUpdate = Promise.resolve();
@@ -43,20 +21,24 @@ function update() {
 
 async function performUpdate() {
 	try {
-		if (navigator.onLine) {
-			await updateNotificationCount();
-		} else {
+		if (!navigator.onLine) {
 			renderOffline();
 			await scheduleNextAlarm();
+			return;
+		}
+		const { count, interval, lastModified } = await getNotificationCount();
+		renderCount(count);
+		await scheduleNextAlarm(interval);
+		const previous = (await localStore.get<string>('lastModified')) || new Date(0).toUTCString();
+		if (lastModified !== previous) {
+			const { showDesktopNotif } = await optionsStorage.getAll();
+			if (showDesktopNotif) await checkNotifications(previous);
+			await localStore.set('lastModified', lastModified);
 		}
 	} catch (error) {
 		renderError(error);
 		await scheduleNextAlarm();
 	}
-}
-
-async function handleBrowserActionClick() {
-	await browser.tabs.create({ url: await getTabUrl() });
 }
 
 function handleInstalled(details: browser.runtime._OnInstalledDetails) {
@@ -95,7 +77,7 @@ browser.storage.onChanged.addListener((changes, area) => {
 });
 browser.runtime.onInstalled.addListener(handleInstalled);
 browser.runtime.onStartup.addListener(update);
-browser.action.onClicked.addListener(handleBrowserActionClick);
+browser.action.onClicked.addListener(openInbox);
 browser.permissions.onAdded.addListener(addOptionalHandlers);
 
 addOptionalHandlers();

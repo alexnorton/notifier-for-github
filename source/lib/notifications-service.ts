@@ -1,9 +1,13 @@
 import { getNotifications, getTabUrl } from './api.ts';
 import delay from './delay.ts';
 
+export async function openInbox() {
+	return browser.tabs.create({ url: await getTabUrl() });
+}
+
 export async function openNotification(id: string) {
 	await browser.notifications.clear(id);
-	return browser.tabs.create({ url: await getTabUrl() });
+	return openInbox();
 }
 
 export async function checkNotifications(lastModified: string) {
