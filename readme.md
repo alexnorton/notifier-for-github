@@ -30,9 +30,9 @@ npm run package:signing
 
 This writes an unsigned extension ZIP, matching source ZIP, reviewer notes, and checksums to `artifacts/signing/<version>/`. The source ZIP includes the public client ID needed to reproduce the build; `.env`, user tokens, and signing credentials are excluded.
 
-Submit the unsigned ZIP at the [Mozilla Developer Hub](https://addons.mozilla.org/developers/), choosing **On your own**. Attach the source ZIP and reviewer notes. Install the resulting signed XPI through `about:addons` → gear menu → **Install Add-on From File…**. For updates, increment `source/manifest.json`'s version, keep the extension ID, and repeat.
+For manual signing, submit the unsigned ZIP at the [Mozilla Developer Hub](https://addons.mozilla.org/developers/), choosing **On your own**. Attach the source ZIP and reviewer notes. Install the resulting signed XPI through `about:addons` → gear menu → **Install Add-on From File…**. Keep the extension ID for updates.
 
-### Sign with GitHub Actions
+### Release with GitHub Actions
 
 Generate API credentials on [Mozilla's API credentials page](https://addons.mozilla.org/en-US/developers/addon/api/key/) using the account that owns the add-on if it has already been submitted. In your GitHub fork, open **Settings → Secrets and variables → Actions** and add:
 
@@ -42,7 +42,9 @@ Generate API credentials on [Mozilla's API credentials page](https://addons.mozi
 | `WEB_EXT_API_SECRET` | Repository secret | Mozilla JWT secret |
 | `OAUTH_APP_CLIENT_ID` | Repository variable | Public GitHub OAuth client ID from `.env` |
 
-Use a manifest version that has yet to be submitted to Mozilla. From **Actions → Sign Firefox extension → Run workflow**, select the default branch. The workflow checks the build, submits it for unlisted signing with the matching source archive, and saves the signed XPI in the `signed-firefox-extension` artifact. Extract the artifact and install the XPI as above. If the run times out while Mozilla is reviewing, check the version in the Developer Hub before retrying. When Mozilla signs it, the XPI will be available there.
+Run `npm version patch --no-git-tag-version` (or use `minor` or `major`), then commit `package.json` and `package-lock.json` and push or merge to `main`. The build copies the package version into the Firefox manifest. A version change triggers **Release Firefox extension**, which validates the build and submits it for unlisted signing with the matching source archive. After signing, the workflow creates a `v<version>` GitHub release targeting the built commit and attaches the signed XPI. Download it from **Releases** and install it as above.
+
+You can also run the workflow manually on `main` for a version that has yet to be submitted to Mozilla. If Mozilla has already accepted the submission and the workflow times out while waiting, download the signed XPI from the Developer Hub once it is available. If signing succeeds and the GitHub publish job fails, rerun the failed job to publish from the `signed-firefox-extension` artifact.
 
 ## Development
 

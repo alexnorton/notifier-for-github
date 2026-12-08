@@ -1,5 +1,5 @@
 import { watch } from 'node:fs';
-import { cp, mkdir, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { loadEnvFile } from 'node:process';
 import { build } from 'esbuild';
 
@@ -14,6 +14,8 @@ await mkdir('distribution', { recursive: true });
 
 async function compile() {
 	const manifest = JSON.parse(await readFile('source/manifest.json', 'utf8'));
+	const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+	manifest.version = version;
 	await build({
 		entryPoints: ['source/background.ts', 'source/options.ts'],
 		outdir: 'distribution',
@@ -28,15 +30,10 @@ async function compile() {
 		legalComments: 'eof',
 		logLevel: 'info',
 	});
-	for (const file of [
-		'manifest.json',
-		'options.html',
-		'options.css',
-		'icon.svg',
-		'icon-github.svg',
-	]) {
+	for (const file of ['options.html', 'options.css', 'icon.svg', 'icon-github.svg']) {
 		await cp(`source/${file}`, `distribution/${file}`, { recursive: true });
 	}
+	await writeFile('distribution/manifest.json', `${JSON.stringify(manifest, null, '\t')}\n`);
 	for (const file of ['license', 'PRIVACY.md']) await cp(file, `distribution/${file}`);
 }
 

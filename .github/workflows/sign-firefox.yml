@@ -1,26 +1,72 @@
-name: Sign Firefox extension
-on: workflow_dispatch
+name: Release Firefox extension
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency: firefox-signing
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   sign:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Check release version
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            previous=$(git show "$BEFORE:package.json" | jq -r '.version // empty')
+            if [[ -z "$previous" ]]; then
+              previous=$(git show "$BEFORE:source/manifest.json" | jq -r .version)
+            fi
+            if [[ "$previous" == "$version" ]]; then
+              echo "Version is unchanged. Skipping release."
+              exit 0
+            fi
+          fi
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Use a numeric major.minor.patch version for Firefox releases.' >&2
+            exit 1
+          fi
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v$version already exists. Skipping release."
+            exit 0
+          fi
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" \
+            --jq "any(.[]; .ref == \"refs/tags/v$version\")")
+          if [[ "$existing" == true ]]; then
+            echo "Tag v$version already exists. Check the release before signing." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
+        if: steps.version.outputs.version != ''
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+        if: steps.version.outputs.version != ''
       - name: Validate and package
+        if: steps.version.outputs.version != ''
         env:
           GITHUB_OAUTH_APP_CLIENT_ID: ${{ vars.OAUTH_APP_CLIENT_ID }}
         run: |
@@ -28,14 +74,15 @@ jobs:
           npm run check
           npm run package:signing
       - name: Submit to Mozilla for unlisted signing
+        if: steps.version.outputs.version != ''
         env:
+          VERSION: ${{ steps.version.outputs.version }}
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
           WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
         run: |
           : "${WEB_EXT_API_KEY:?Set the WEB_EXT_API_KEY Actions secret}"
           : "${WEB_EXT_API_SECRET:?Set the WEB_EXT_API_SECRET Actions secret}"
-          version=$(node -p 'require("./distribution/manifest.json").version')
-          package_dir="artifacts/signing/$version"
+          package_dir="artifacts/signing/$VERSION"
           metadata="$RUNNER_TEMP/firefox-amo-metadata.json"
           jq -n --rawfile notes "$package_dir/REVIEWER_NOTES.md" \
             '{version: {approval_notes: $notes}}' > "$metadata"
@@ -43,11 +90,39 @@ jobs:
             --channel unlisted \
             --source-dir distribution \
             --artifacts-dir artifacts/signed \
-            --upload-source-code "$package_dir/notifier-for-github-oauth-$version-sources.zip" \
+            --upload-source-code "$package_dir/notifier-for-github-oauth-$VERSION-sources.zip" \
             --amo-metadata "$metadata" \
             --approval-timeout 900000
       - uses: actions/upload-artifact@v7
+        if: steps.version.outputs.version != ''
         with:
           name: signed-firefox-extension
           path: artifacts/signed/*.xpi
           if-no-files-found: error
+
+  publish:
+    needs: sign
+    if: needs.sign.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: signed-firefox-extension
+          path: signed
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.sign.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          # An existing tag would override --target. Let the release create its own tag.
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" \
+            --jq "any(.[]; .ref == \"refs/tags/$tag\")")
+          if [[ "$existing" == true ]]; then
+            echo "Tag $tag already exists. Check the release before publishing." >&2
+            exit 1
+          fi
+          gh release create "$tag" signed/*.xpi --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --generate-notes
