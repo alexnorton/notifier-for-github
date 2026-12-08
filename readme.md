@@ -32,6 +32,18 @@ This writes an unsigned extension ZIP, matching source ZIP, reviewer notes, and 
 
 Submit the unsigned ZIP at the [Mozilla Developer Hub](https://addons.mozilla.org/developers/), choosing **On your own**. Attach the source ZIP and reviewer notes. Install the resulting signed XPI through `about:addons` → gear menu → **Install Add-on From File…**. For updates, increment `source/manifest.json`'s version, keep the extension ID, and repeat.
 
+### Sign with GitHub Actions
+
+Generate API credentials on [Mozilla's API credentials page](https://addons.mozilla.org/en-US/developers/addon/api/key/) using the account that owns the add-on if it has already been submitted. In your GitHub fork, open **Settings → Secrets and variables → Actions** and add:
+
+| Name | Where to add it | Value |
+| --- | --- | --- |
+| `WEB_EXT_API_KEY` | Repository secret | Mozilla JWT issuer |
+| `WEB_EXT_API_SECRET` | Repository secret | Mozilla JWT secret |
+| `OAUTH_APP_CLIENT_ID` | Repository variable | Public GitHub OAuth client ID from `.env` |
+
+Use a manifest version that has yet to be submitted to Mozilla. From **Actions → Sign Firefox extension → Run workflow**, select the default branch. The workflow checks the build, submits it for unlisted signing with the matching source archive, and saves the signed XPI in the `signed-firefox-extension` artifact. Extract the artifact and install the XPI as above. If the run times out while Mozilla is reviewing, check the version in the Developer Hub before retrying. When Mozilla signs it, the XPI will be available there.
+
 ## Development
 
 ```sh

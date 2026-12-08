@@ -1,0 +1,53 @@
+name: Sign Firefox extension
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: firefox-signing
+
+jobs:
+  sign:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - name: Validate and package
+        env:
+          GITHUB_OAUTH_APP_CLIENT_ID: ${{ vars.OAUTH_APP_CLIENT_ID }}
+        run: |
+          : "${GITHUB_OAUTH_APP_CLIENT_ID:?Set the OAUTH_APP_CLIENT_ID Actions variable}"
+          npm run check
+          npm run package:signing
+      - name: Submit to Mozilla for unlisted signing
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          : "${WEB_EXT_API_KEY:?Set the WEB_EXT_API_KEY Actions secret}"
+          : "${WEB_EXT_API_SECRET:?Set the WEB_EXT_API_SECRET Actions secret}"
+          version=$(node -p 'require("./distribution/manifest.json").version')
+          package_dir="artifacts/signing/$version"
+          metadata="$RUNNER_TEMP/firefox-amo-metadata.json"
+          jq -n --rawfile notes "$package_dir/REVIEWER_NOTES.md" \
+            '{version: {approval_notes: $notes}}' > "$metadata"
+          npm exec --yes --package=web-ext@10.9.0 -- web-ext sign \
+            --channel unlisted \
+            --source-dir distribution \
+            --artifacts-dir artifacts/signed \
+            --upload-source-code "$package_dir/notifier-for-github-oauth-$version-sources.zip" \
+            --amo-metadata "$metadata" \
+            --approval-timeout 900000
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed-firefox-extension
+          path: artifacts/signed/*.xpi
+          if-no-files-found: error
